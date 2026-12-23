@@ -1,0 +1,10 @@
+/* 離線和自動更新。每次建置版本號都不同，瀏覽器就會抓新版；整套檔案下載齊了才換，不會新舊混用。 */
+const V='va444b81197ab',FILES=["./","app.js","cover.js","data.js","eats.js","geo.js","gmap.js","hotels.js","icon-180.png","icon-192.png","icon-512.png","icon.svg","lib/three.min.js","manifest.webmanifest","models.js","overview.js","pets.js","places.js","planner.js","report.js","sandbox.js","shops.js","talk.js","ui.js"],FONT='fonts-1';
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==FONT).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
+  if(/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return e.respondWith(caches.open(FONT).then(async c=>{const h=await c.match(q);if(h)return h;const r=await fetch(q);if(r.ok||r.type==='opaque')c.put(q,r.clone());return r;}));
+  if(u.origin!==location.origin)return;
+  e.respondWith(caches.open(V).then(async c=>await c.match(q.mode==='navigate'?'./':q,{ignoreSearch:true})||fetch(q)));
+});
