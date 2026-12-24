@@ -5,14 +5,14 @@ const $=i=>document.getElementById(i),P=Planner,KEY='maoqiu-travel-v1',PACE=['',
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I={up:'<path d="m5 15 7-7 7 7"/>',down:'<path d="m5 9 7 7 7-7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'},svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 /* ---------- 存檔（只存在這台裝置） ---------- */
-let D={form:{baby:false,tags:['kid','food']},flight:{},air:'tpe',budget:0,fold:false,pet:'li',talk:{},cur:null,saved:[]};
+let D={form:{baby:false,tags:['kid','food']},flight:{},air:'tpe',budget:0,fold:false,talk:{},cur:null,saved:[]};
 const okTrip=t=>{try{if(!t||!Array.isArray(t.days))return null;const r=P.norm(t.req),days=Array.from({length:r.days},(_,i)=>Object.assign({i,date:P.addDays(r.start,i),ids:[...new Set((t.days[i]&&t.days[i].ids)||[])].filter(x=>SPOTS[x]&&P.regs(r).includes(SPOTS[x].region))},P.dayWin(r,i)));return{id:t.id||Date.now(),req:r,days,book:Hotels.clean(t.book),places:Places.clean(t.places),skipped:(t.skipped||[]).filter(s=>SPOTS[s.id])};}catch(e){return null;}};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')D={form:s.form||D.form,flight:Hotels.clean(s.flight),air:Flights.from(s.air),budget:Hotels.BUDGET[s.budget]?+s.budget:0,fold:!!s.fold,talk:Talk.load(s.talk),pet:s.pet||'li',cur:okTrip(s.cur),saved:(s.saved||[]).map(okTrip).filter(Boolean)};}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')D={form:s.form||D.form,flight:Hotels.clean(s.flight),air:Flights.from(s.air),budget:Hotels.BUDGET[s.budget]?+s.budget:0,fold:!!s.fold,talk:Talk.load(s.talk),cur:okTrip(s.cur),saved:(s.saved||[]).map(okTrip).filter(Boolean)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));return true;}catch(e){return false;}};
 let drawn='',F=P.norm(D.form),page='',day=-1,at=-1,gl=false;
 {const n=new Date(),t=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;if(F.start<t)F.start=P.addDays(t,30);}
 let tt=0;const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);};
-const wide=()=>getComputedStyle($('stage')).display!=='none',guide=()=>CHARS[D.pet].n;
+const wide=()=>getComputedStyle($('stage')).display!=='none';
 /* ---------- 對話框 ---------- */
 let back=null;const open=h=>{back=document.activeElement;$('box').innerHTML=h;$('box').scrollTop=0;$('dlg').classList.add('on');const f=$('box').querySelector('button,a,input,select');f&&f.focus({preventScroll:true});};
 const shut=()=>{$('box').onclick=$('box').oninput=null;$('dlg').classList.remove('on');back&&back.isConnected&&back.focus({preventScroll:true});};
@@ -47,7 +47,7 @@ function form(){
   ${sect('步調','一天大約幾個景點','c3',[1,2,3].map(n=>tile('pace',n,F.pace===n,Cover.pace(n),PACE[n],['','3 個','4 個','5 個以上'][n])).join(''))}
   ${sect('喜歡什麼','可以多選','c4',Object.entries(TAGS).map(([k,n])=>tile('tags',k,F.tags.includes(k),Cover.icon(k),n)).join(''))}
   ${sect('怎麼移動','','c2',Object.entries(MODE).map(([k,n])=>tile('mode',k,F.mode===k,Cover.icon(k),n)).join(''))}
-  <div class="more"><button data-w="time"><span>航班比價</span><b>去 ${esc(D.flight.out||'')} ${F.arrive} 抵達<br>回 ${esc(D.flight.back||'')} ${F.leave} 起飛</b></button><button data-w="budget"><span>飯店預算</span><b>${D.budget?'每晚 '+Hotels.BUDGET[D.budget][0]:'不限'}</b></button><button data-w="must"><span>一定要去</span><b>${F.must.length?F.must.map(i=>SPOTS[i].n).join('、'):'沒有，都可以'}</b></button><button data-w="ban"><span>不想去</span><b>${[...F.skip.map(k=>CITIES[k].n),...F.ban.map(i=>SPOTS[i].n)].join('、')||'沒有'}</b></button><button data-w="pet"><span>沙盤導遊</span><b>${esc(guide())}</b></button>${SHELL&&!SHELL.alone()?'<button data-w="install"><span>安裝成 App</span><b>加到手機主畫面</b></button>':''}</div>
+  <div class="more"><button data-w="time"><span>航班比價</span><b>去 ${esc(D.flight.out||'')} ${F.arrive} 抵達<br>回 ${esc(D.flight.back||'')} ${F.leave} 起飛</b></button><button data-w="budget"><span>飯店預算</span><b>${D.budget?'每晚 '+Hotels.BUDGET[D.budget][0]:'不限'}</b></button><button data-w="must"><span>一定要去</span><b>${F.must.length?F.must.map(i=>SPOTS[i].n).join('、'):'沒有，都可以'}</b></button><button data-w="ban"><span>不想去</span><b>${[...F.skip.map(k=>CITIES[k].n),...F.ban.map(i=>SPOTS[i].n)].join('、')||'沒有'}</b></button>${SHELL&&!SHELL.alone()?'<button data-w="install"><span>安裝成 App</span><b>加到手機主畫面</b></button>':''}</div>
   <div class="go"><button class="big" id="go">排出行程</button></div></div>`;$('plan').scrollTop=y;if(fk){const e=$('plan').querySelector(fk);e&&e.focus({preventScroll:true});}
 }
 /* 日期不重畫整頁，手機的日期轉盤才不會被關掉 */
@@ -64,7 +64,6 @@ const fares=r=>{const L=Flights.legs(r,D.air),day=l=>P.dLabel(l.d1)+(l.d2?` 到 
 const ASK={
   budget:()=>one('飯店每晚預算',Hotels.BUDGET.map((b,i)=>[i,b[0],i?'兩人一間，台幣':'']),D.budget,k=>{D.budget=+k;save();form();}),
   time(){open('<h2>航班</h2><div id="fa">'+fares(F)+'</div><p class="tip" style="margin-top:26px">選好了填這裡</p><p class="note">班號還不知道可以先空著，時間會影響第一天和最後一天的行程。</p><div class="two"><label class="f">去程航班<input id="fout" maxlength="40" autocomplete="off" placeholder="例如：CI156"></label><label class="f">抵達日本時間<input type="time" id="arrive"></label></div><div class="two"><label class="f">回程航班<input id="fback" maxlength="40" autocomplete="off" placeholder="例如：CI157"></label><label class="f">起飛時間<input type="time" id="leave"></label></div><button class="big" data-shut>填好了</button>');$('fa').onclick=e=>{const b=e.target.closest('[data-fr]');if(b){setAir(b.dataset.fr);$('fa').innerHTML=fares(F);$('fa').querySelector('[aria-pressed=true]').focus({preventScroll:true});}};for(const[k,i]of[['out','fout'],['back','fback']]){$(i).value=D.flight[k]||'';$(i).oninput=e=>{D.flight=Hotels.clean(Object.assign({},D.flight,{[k]:e.target.value}));save();form();};}for(const k of['arrive','leave']){$(k).value=F[k];$(k).onchange=e=>{if(e.target.value)setF({[k]:e.target.value});};}},
-  pet:()=>one('沙盤導遊',Object.keys(CHARS).map(k=>[k,CHARS[k].n]),D.pet,k=>{D.pet=k;save();Sandbox.setPet(k);form();}),
   async install(){if(await SHELL.install())return form();open(`<h2>加到主畫面</h2><p class="note">加好後會有圖示，打開是全螢幕，沒網路也看得到收藏的行程。</p><ol class="stp">${SHELL.steps().map(s=>`<li>${s}</li>`).join('')}</ol><button class="big" data-shut>知道了</button>`);},
   must:()=>choose('must'),ban:()=>choose('ban')
 };
@@ -276,7 +275,7 @@ $('saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('share
 function go(p){page=p;for(const s of['plan','trip','saved'])$(s).classList.toggle('on',s===p);document.querySelectorAll('#top nav button').forEach(b=>b.dataset.go===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(p==='trip')return trip();view();if(p==='saved')saved();else form();cover();}
 $('top').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);};
-if(!CHARS[D.pet])D.pet='li';gl=typeof THREE!=='undefined'&&Sandbox.init($('gl'),$('tags'),$('north'));if(gl)Sandbox.setPet(D.pet);
+gl=typeof THREE!=='undefined'&&Sandbox.init($('gl'),$('tags'),$('north'));if(gl)Sandbox.setPet('li');
 Overview.init($('omap'),p=>{if(!p.eat)return detail(p.id,p.day>=0?D.cur.days[p.day].date:'');eatCard(Object.assign({},p,{eat:p.meal}),p.day);});go(D.cur?'trip':'plan');
 /* 收起地圖，下面的行程就能用整個畫面；打開時重畫一次 */
 function fold(v){D.fold=v;save();document.body.classList.toggle('nomap',v);if(!v&&page==='trip'){drawn='';trip('stay');}const b=v?document.querySelector('.fold'):$('bfold');b&&b.focus({preventScroll:true});}

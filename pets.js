@@ -4,18 +4,6 @@ THREE.ColorManagement.legacyMode=false;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const CHARS={
   li:{n:'奶油貴賓 力旺',st:[5,3,6,6],en:'LIWANG',k:'dog',sp:'curly',fur:'#ecd0a2',fur2:'#fbecd0',mark:'#dcae76',eye:'#33201a',top:'#2c2f42',top2:'#151622',cape:'#d8262e',trim:'#ffc83a',bottom:'#d8262e',num:'88',h:.94},
-  sho:{n:'橘貓 小嵐',st:[5,5,5,5],en:'LAN',k:'cat',sp:'tabby',fur:'#f7a243',fur2:'#fff1dc',mark:'#d0661c',eye:'#2f9e4f',top:'#2f7bff',top2:'#1749c9',trim:'#ffd21f',bottom:'#ffffff',band:'#ff4b3e',num:'7',h:1},
-  natsu:{n:'柴犬 夏夏',st:[4,5,6,5],en:'NATSU',k:'dog',sp:'shiba',fur:'#e88a3a',fur2:'#fff4e4',mark:'#c2661f',eye:'#4a2a18',top:'#ff5f97',top2:'#e23373',trim:'#ffffff',bottom:'#ffd21f',num:'11',h:.98},
-  mame:{n:'柯基 阿短',st:[5,5,7,3],en:'SHORTY',k:'dog',sp:'corgi',fur:'#eb9b4c',fur2:'#ffffff',mark:'#c97529',eye:'#4a2a18',top:'#58c93f',top2:'#2f9e35',trim:'#fff27a',bottom:'#ffffff',num:'3',h:.9,wide:1.08},
-  rin:{n:'暹羅 小鈴',st:[3,7,4,6],en:'BELL',k:'cat',sp:'siam',fur:'#f7e8d2',fur2:'#fff8ec',mark:'#5a4038',eye:'#2f8fff',top:'#ffffff',top2:'#8fdcff',trim:'#ff4b3e',bottom:'#1f5fd0',num:'5',h:.97},
-  gou:{n:'法鬥 大岩',st:[8,3,6,3],en:'ROCKY',k:'dog',sp:'french',fur:'#d9b48c',fur2:'#f8e6cc',mark:'#3a2f30',eye:'#4a2a18',top:'#ff8a1f',top2:'#e05a08',trim:'#fff3dc',bottom:'#2b2b38',num:'1',h:1.02,wide:1.24,brow:1},
-  rei:{n:'英短 博士',st:[4,8,5,3],en:'DR.BLUE',k:'cat',sp:'british',fur:'#8d9bb4',fur2:'#b8c4d8',mark:'#6d7a94',eye:'#f09a00',top:'#19b5a5',top2:'#0c7f7a',trim:'#ffffff',bottom:'#3a3f66',glasses:1,num:'0',h:.97,wide:1.1},
-  ren:{n:'貴賓 紫月',st:[4,6,4,6],en:'LUNA',k:'dog',sp:'poodle',fur:'#c98a5e',fur2:'#e2ae84',mark:'#b07248',eye:'#4a2a18',top:'#9a4dff',top2:'#6a22cf',trim:'#ff8be0',bottom:'#2e2250',num:'13',h:1.02},
-  jun:{n:'豹貓 雲王',st:[6,4,4,6],en:'KING',k:'cat',sp:'bengal',fur:'#efc27c',fur2:'#fffaf0',mark:'#5d3d28',eye:'#2fa86a',top:'#26223a',top2:'#c8142c',trim:'#ffc928',bottom:'#26223a',crown:1,num:'9',h:1.07,wide:1.06,brow:1},
-  bo:{n:'哈士奇 二哈',st:[5,3,8,4],en:'HUSKY',k:'dog',sp:'husky',fur:'#5f6b80',fur2:'#ffffff',mark:'#434d60',eye:'#38a8ff',top:'#22c7e8',top2:'#0f86b0',trim:'#ffffff',bottom:'#2a3a5a',num:'2',h:1.06,wide:1.05},
-  mi:{n:'三花 米米',st:[4,5,4,7],en:'MIMI',k:'cat',sp:'calico',fur:'#f2eadf',fur2:'#ffffff',mark:'#3c3338',eye:'#d89a10',top:'#ffc91f',top2:'#f08a10',trim:'#ffffff',bottom:'#ff5f97',num:'8',h:.95},
-  ko:{n:'大麥町 點點',st:[4,4,6,6],en:'SPOTTY',k:'dog',sp:'dalma',fur:'#efeae6',fur2:'#f6f3f0',mark:'#2c2a34',eye:'#5a3a20',top:'#ff4b5c',top2:'#c21f38',trim:'#ffffff',bottom:'#2b2b38',num:'10',h:1.05},
-  tu:{n:'波斯 雪球',st:[5,7,5,3],en:'SNOW',k:'cat',sp:'persian',fur:'#f0e8dd',fur2:'#f7f2ea',mark:'#d2c5b5',eye:'#ff8a1f',top:'#b48aff',top2:'#7f52d8',trim:'#ffffff',bottom:'#5a3fa0',num:'6',h:.96,wide:1.1}
 };
 for(const k in CHARS){CHARS[k].id=k;}
 const RACKET0={id:'wind',n:'旋風 Zero',cost:0,st:[1,1,0,0],s:6,sp:'wind',f:'#1e9bff',f2:'#ffffff',pv:'PERFECT 集氣 +20%',k:{gain:1.2},d:'平衡入門拍，陪你走第一哩路'};
