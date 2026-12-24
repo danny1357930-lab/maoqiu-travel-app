@@ -100,7 +100,7 @@ const mapLink=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeU
 /* 圖的部分：規劃和總覽用線條地圖，單日用沙盤 */
 function view(){
   const tr=page==='trip'&&!!D.cur,one=tr&&day>=0;document.body.classList.toggle('none',!tr);
-  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=$('north').style.visibility=one?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
+  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=$('north').style.visibility=one&&gl?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
 }
 /* 好評、差評和評論時間 */
 const today=()=>{const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;};

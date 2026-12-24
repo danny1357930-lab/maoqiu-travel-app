@@ -61,7 +61,7 @@ function paint(c,size,tiles,pr,k,C,mask){
 const RANK={city:0,town:1,suburb:2,village:3,quarter:3,island:3,neighbourhood:4};
 function names(tiles,pr,avoid,max=9){
   const L=[],seen=new Set();each(tiles,'place',2*S2,pr,(o,px)=>{const n=o.p['name:ja']||o.p.name;if(o.t!==1||!n||n.length>7||!(o.p.class in RANK))return;const q=px(o.g[0][0],o.g[0][1]);L.push({n,x:q[0]-S2,z:q[1]-S2,s:RANK[o.p.class],r:+o.p.rank||99});});
-  const out=[];for(const a of L.sort((a,b)=>a.s-b.s||a.r-b.r)){const hw=a.n.length*.3;if(out.length>=max||seen.has(a.n)||Math.abs(a.x)+hw>9.6||Math.abs(a.z)>9.5||avoid.some(p=>Math.abs(p[0]-a.x)<hw+p[2]&&Math.abs(p[1]-a.z)<.35+p[2])||out.some(b=>Math.abs(b.x-a.x)<hw+b.n.length*.27+.8&&Math.abs(b.z-a.z)<1.3))continue;seen.add(a.n);out.push(a);}
+  const out=[];for(const a of L.sort((a,b)=>a.s-b.s||a.r-b.r)){const hw=a.n.length*.33;if(out.length>=max||seen.has(a.n)||Math.abs(a.x)+hw>9.6||Math.abs(a.z)>9.5||avoid.some(p=>Math.abs(p[0]-a.x)<hw+p[2]&&Math.abs(p[1]-a.z)<.35+p[2])||out.some(b=>Math.abs(b.x-a.x)<hw+b.n.length*.27+.8&&Math.abs(b.z-a.z)<1.3))continue;seen.add(a.n);out.push(a);}
   return out;
 }
 return{S2,arrange,cover,decode,load,ready,paint,names};
