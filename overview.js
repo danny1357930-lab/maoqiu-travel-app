@@ -7,7 +7,7 @@ const M=v=>Math.max(-85,Math.min(85,v))*Math.PI/180,mx=lon=>lon,my=lat=>-Math.lo
 /* 換城市的行程，每天的起點和終點；一般行程是 null */
 const ends=t=>{const r=D.P.norm(t.req);return D.P.multi(r)?t.days.map((_,i)=>D.P.ends(r,i)):null;};
 /* 某一天的線要經過哪些標記，照順序 */
-const track=(q,day,E)=>{const e=E&&E[day],h=s=>q.find(p=>p.id==='hotel'&&(!s||p.at===s)),S=q.filter(p=>p.day===day&&!p.eat).sort((a,b)=>a.no-b.no);return e?S.length||e.a.s!==e.b.s?[h(e.a.s),...S,h(e.b.s)]:[]:S.length?[h(),...S,h()]:[];};
+const track=(q,day,E)=>{const e=E&&E[day],h=s=>q.find(p=>p.id==='hotel'&&(!s||p.at===s)),S=q.filter(p=>p.day===day&&(!p.eat||p.sq)).sort((a,b)=>(a.sq||a.no)-(b.sq||b.no));return e?S.length||e.a.s!==e.b.s?[h(e.a.s),...S,h(e.b.s)]:[]:S.length?[h(),...S,h()]:[];};
 /* 飯店＋每天的景點 */
 function pins(t){const r=D.P.norm(t.req),E=ends(t);if(E){const L=[],B=t.book||{};for(const e of E.flatMap(x=>[x.a,x.b])){const at=e.s,p=L.find(x=>x.at===at);if(!p)L.push({id:'hotel',at,n:e.k&&B[e.k]||e.n,type:'hotel',day:-1,no:0,lat:e.lat,lon:e.lon});}return L.concat(spots(t));}const h=D.P.hotel(r),L=[{id:'hotel',n:(t.book&&t.book.hotel)||h.n,type:'hotel',day:-1,no:0,lat:h.lat,lon:h.lon}];return L.concat(spots(t));}
 function spots(t){const L=[];t.days.forEach(d=>d.ids.forEach((id,i)=>{const s=D.SPOTS[id];L.push({id,n:s.n,type:s.type,day:d.i,no:i+1,lat:s.lat,lon:s.lon});}));return L;}

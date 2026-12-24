@@ -8,9 +8,9 @@ const S2=10,lim=(v,a,b)=>Math.max(a,Math.min(b,v)),HOST='https://tiles.openfreem
 function arrange(nodes,minKm=1.1){
   const la=nodes.map(n=>n.lat),lo=nodes.map(n=>n.lon),lat0=(Math.min(...la)+Math.max(...la))/2,lon0=(Math.min(...lo)+Math.max(...lo))/2,kx=111.32*Math.cos(lat0*Math.PI/180),ky=110.95;
   const half=Math.max(minKm,Math.max((Math.max(...lo)-Math.min(...lo))*kx,(Math.max(...la)-Math.min(...la))*ky)/2),k=6.6/half,pr=(lat,lon)=>[(lon-lon0)*kx*k,-(lat-lat0)*ky*k];
-  const T=nodes.map(n=>pr(n.lat,n.lon)),P=T.map(p=>p.slice());let near=9;for(let i=0;i<T.length;i++)for(let j=0;j<i;j++)near=Math.min(near,Math.hypot(T[i][0]-T[j][0],T[i][1]-T[j][1]));
-  const big=lim(near/2.5,.6,nodes.length<=5?1.15:1),need=2.5*big;
-  for(let it=0;it<200;it++){let mv=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){let dx=P[j][0]-P[i][0],dz=P[j][1]-P[i][1],d=Math.hypot(dx,dz);if(d>=need-1e-6)continue;if(d<.01){dx=Math.cos(i*2.4+j);dz=Math.sin(i*2.4+j);d=1;}const f=(need-Math.min(d,need))/2*.6;P[i][0]-=dx/d*f;P[i][1]-=dz/d*f;P[j][0]+=dx/d*f;P[j][1]+=dz/d*f;mv+=f;}
+  const T=nodes.map(n=>pr(n.lat,n.lon)),P=T.map(p=>p.slice()),wt=(i,j)=>((nodes[i].w||1)+(nodes[j].w||1))/2;let near=9;for(let i=0;i<T.length;i++)for(let j=0;j<i;j++)near=Math.min(near,Math.hypot(T[i][0]-T[j][0],T[i][1]-T[j][1])/wt(i,j));
+  const big=lim(near/2.5,.6,nodes.length<=5?1.15:1);
+  for(let it=0;it<200;it++){let mv=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){let dx=P[j][0]-P[i][0],dz=P[j][1]-P[i][1],d=Math.hypot(dx,dz);const need=2.5*big*wt(i,j);if(d>=need-1e-6)continue;if(d<.01){dx=Math.cos(i*2.4+j);dz=Math.sin(i*2.4+j);d=1;}const f=(need-Math.min(d,need))/2*.6;P[i][0]-=dx/d*f;P[i][1]-=dz/d*f;P[j][0]+=dx/d*f;P[j][1]+=dz/d*f;mv+=f;}
     for(const p of P){p[0]=lim(p[0],-8.6,8.6);p[1]=lim(p[1],-8.6,8.6);}if(mv<.01)break;}
   const ex=S2/(kx*k),ey=S2/(ky*k);return{T,P,pr,k,big,box:[lon0-ex,lat0-ey,lon0+ex,lat0+ey]};
 }

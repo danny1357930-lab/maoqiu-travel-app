@@ -6,6 +6,8 @@ const Places=(()=>{
 const KIND={food:'餐廳',hotel:'飯店',car:'租車'},MAX=80,cut=(s,n)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n);
 const ok=u=>{try{const x=new URL(u),h=x.hostname;return x.protocol==='https:'&&(h==='maps.app.goo.gl'||h==='goo.gl'&&x.pathname.startsWith('/maps')||/^(www\.|maps\.)?google\.(com|co\.jp|com\.tw|com\.hk)$/.test(h)&&(h.startsWith('maps.')||x.pathname.startsWith('/maps')));}catch(e){return false;}};
 const find=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),near=(q,b)=>`https://www.google.com/maps/search/${encodeURIComponent(q)}/@${b.lat},${b.lon},15z`;
+/* 完整的 Google 地圖網址裡有店家座標（!3d緯度!4d經度），短網址沒有 */
+const at=u=>{const m=/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(String(u||'')),a=m&&[+m[1],+m[2]];return a&&a[0]>20&&a[0]<46.5&&a[1]>122&&a[1]<154?a:null;};
 const CAR=/レンタカー|レンタリース|rent.?a.?car|car.?rental|rental.?car|租車/i,HOT=/ホテル|hotel|旅館|飯店|酒店|旅店|民宿|住宿|ゲストハウス|hostel|\binn\b|resort|リゾート|mimaru|airbnb/i;
 const guess=(n,list='')=>CAR.test(n)||CAR.test(list)?'car':HOT.test(n)||HOT.test(list)?'hotel':'food';
 const fromUrl=u=>{try{const x=new URL(u),m=x.pathname.match(/\/maps\/place\/([^/@]+)/),s=m?decodeURIComponent(m[1].replace(/\+/g,' ')):x.searchParams.get('query')||x.searchParams.get('q')||'';return/^[\d.,\s-]+$/.test(s)?'':cut(s,MAX);}catch(e){return'';}};
@@ -32,7 +34,7 @@ async function file(name,bytes){
 const clean=L=>{const seen=new Set();return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x==='object'&&cut(x.n,MAX)).map(x=>Object.assign({n:cut(x.n,MAX),k:KIND[x.k]?x.k:'food',a:cut(x.a,120),u:ok(x.u)?String(x.u):find(cut(x.n,MAX))},/^[a-z0-9]{2,20}$/i.test(x.s||'')&&{s:x.s},Number.isInteger(x.d)&&x.d>=0&&x.d<31&&{d:x.d},['午餐','晚餐'].includes(x.m)&&{m:x.m})).filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,200);};
 const merge=(t,L)=>Object.assign({},t,{places:clean([...(t.places||[]),...L])}),drop=(t,u)=>Object.assign({},t,{places:(t.places||[]).filter(x=>x.u!==u)}),of=(t,k)=>(t.places||[]).filter(x=>x.k===k);
 const toText=t=>Object.keys(KIND).filter(k=>of(t,k).length).map(k=>`【我存的${KIND[k]}】\n${of(t,k).map(x=>`・${x.n} ${x.u}`).join('\n')}\n`).join('\n');
-return{KIND,ok,find,near,guess,text,csv,json,file,clean,merge,drop,of,toText};
+return{KIND,ok,find,near,guess,text,csv,json,file,clean,merge,drop,of,toText,at};
 })();
 const Rent=(()=>{
 const P=typeof Planner!=='undefined'?Planner:require('./planner.js');

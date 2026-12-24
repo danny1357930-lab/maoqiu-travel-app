@@ -155,8 +155,8 @@ function pickHotel(n,j){const t=D.cur,Z=P.stays(t.req);if(j==null&&Z.length>1)re
 function pickShop(i,m,ref){
   const t=D.cur,L=Shops.near(ref),D0=Shops.day(t,i)[m],A=SPOTS[ref]?SPOTS[ref].area:'';
   open(`<h2>第${P.kan(i+1)}天${m}吃哪裡</h2>${L.length?`<p class="note" style="padding-top:6px">${A}附近的店，分數高的在前面，選了就寫進行程。${STARS}</p>${L.map((x,k)=>shopRow(t,x,D0&&D0.u===Shops.url(x)?'<span class="on">已選</span>':`<button class="u" data-k="${k}" aria-label="選${x.n}">選這間</button>`)).join('')}`:`<p class="note" style="padding:8px 0">${A}這一帶還沒有內建的店，可以自己填。</p>`}<div class="own"><label class="f">自己填店名<input id="on" maxlength="80" autocomplete="off" placeholder="例如：一蘭 道頓堀"></label><button class="u" id="oa">加入</button></div><div class="act"><a class="u" style="color:var(--ink);display:grid;place-items:center" target="_blank" rel="noopener" href="${esc(SPOTS[ref]?Places.near('レストラン',SPOTS[ref]):Places.find('レストラン'))}">看附近所有餐廳</a>${D0?'<button class="u" id="ox">這餐先不排</button>':''}</div><button class="big c" data-shut>關閉</button>`);
-  const put=x=>{const ok=both(D.cur,q=>Shops.pick(q,x,i,m));shut();toast(ok?`${m}排好了：${x.n}`:'這個瀏覽器不能存檔，關掉就會消失');trip('stay');};
-  $('box').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)return put(L[b.dataset.k]);if(b.id==='ox'){both(D.cur,q=>Places.drop(q,D0.u));shut();return trip('stay');}
+  const put=x=>{const ok=both(D.cur,q=>Shops.pick(q,x,i,m));shut();toast(ok?`${m}排好了：${x.n}`:'這個瀏覽器不能存檔，關掉就會消失');trip('map');};
+  $('box').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)return put(L[b.dataset.k]);if(b.id==='ox'){both(D.cur,q=>Places.drop(q,D0.u));shut();return trip('map');}
     if(b.id==='oa'){const n=$('on').value.trim();if(!n)return $('on').focus();put({n,s:ref});}};
 }
 const days=(t,f)=>one('排到哪一天',t.days.map((d,i)=>[i,`第${P.kan(i+1)}天`,[P.dLabel(d.date),[...new Set(d.ids.map(k=>SPOTS[k].area))].join('、')].filter(Boolean).join('，')]),-1,k=>f(+k));
@@ -193,8 +193,8 @@ function trip(keep){
   if(day<0){
     if(day===-2)el.innerHTML=head(t,sims)+eats(t);else if(day===-3)el.innerHTML=head(t,sims)+stay(t);
     else el.innerHTML=`${head(t,sims)}<div class="ask"><span>${filled(t)?esc([t.book.out&&'去程 '+t.book.out,t.book.back&&'回程 '+t.book.back,...Hotels.chosen(t).map(x=>x.n)].filter(Boolean).join('，')||'航班和飯店填了一部分'):'航班和飯店還沒填'}</span><button class="u" data-day="-3">${filled(t)?'查看':'填寫、找飯店租車'}</button></div>${t.days.map((d,i)=>`<div class="row" data-c="${i}"><i>${P.kan(i+1)}</i><button class="o" data-hi="${i}"><small>${P.dLabel(d.date)}${sims[i].items.length?`，${P.hm(sims[i].items[0].s)}–${P.hm(sims[i].end)}`:''}${d.b?`，${P.goal(d)}`:''}</small><span>${d.ids.length?d.ids.map(x=>SPOTS[x].n).join('、'):none(d,sims[i])}</span></button><button class="u" data-day="${i}" aria-label="第 ${i+1} 天的時間表和沙盤">細節</button></div>`).join('')}
-    ${[P.adviceText(r),snowy(r)].filter(Boolean).map(x=>`<p class="warn">${x}</p>`).join('')}<div class="act">${tail(t)}</div><p class="note">${P.multi(r)?stops(r):`住${h.n}附近，`}共 ${t.days.reduce((n,d)=>n+d.ids.length,0)} 個景點。按一天，地圖只留那天的路線，再按一次看全部。太擠的景點會稍微挪開，放大就會回到真實位置。海岸線資料：日本國土交通省 國土數值情報。</p>`;
-    el.scrollTop=sc;title(P.mark(r),P.kDays(r));const pk=Shops.pins(t),sg=[t.id,Hotels.name(t),...Hotels.chosen(t).map(x=>x.n),...pk.map(x=>x.id+x.day)].join();if(!keep||sg!==drawn){drawn=sg;const q=Overview.sel();Overview.show(t,$('vt').offsetWidth+18,$('vt').offsetHeight+6,pk);if(keep&&q>=0)Overview.home(q);}return hi(Overview.sel());
+    ${[P.adviceText(r),snowy(r)].filter(Boolean).map(x=>`<p class="warn">${x}</p>`).join('')}<div class="act">${tail(t)}</div><p class="note">${P.multi(r)?stops(r):`住${h.n}附近，`}共 ${t.days.reduce((n,d)=>n+d.ids.length,0)} 個景點。按一天，地圖只留那天的路線，再按一次看全部。太擠的景點會稍微挪開，放大就會回到真實位置。海岸線資料：日本國土交通省 國土數值情報。店家位置：© OpenStreetMap。</p>`;
+    el.scrollTop=sc;title(P.mark(r),P.kDays(r));const pk=Shops.pins(t),sg=[t.id,Hotels.name(t),...Hotels.chosen(t).map(x=>x.n),...pk.map(x=>x.id+x.day+x.sq)].join();if(!keep||sg!==drawn){drawn=sg;const q=Overview.sel();Overview.show(t,$('vt').offsetWidth+18,$('vt').offsetHeight+6,pk);if(keep&&q>=0)Overview.home(q);}return hi(Overview.sel());
   }
   const d=t.days[day=Math.min(day,t.days.length-1)],s=sims[day],F=Shops.day(t,day,s),nm=i=>i==='hotel'?Hotels.end(t,d,'b'):i==='start'?Hotels.end(t,d,'a'):SPOTS[i].jp,wn=Object.fromEntries(s.warn.map(w=>[w.id,w.m]));let n=0;
   /* 一餐：選好了就寫店名，還沒選就放「選店家」 */
@@ -209,8 +209,10 @@ function trip(keep){
   ${s.items.length?`<ol id="tl">${s.items.map(row).join('')}${day<t.days.length-1&&!Shops.slots(s.items).some(x=>x[0]==='晚餐')?`<li class="bk"><time>晚上</time><div>晚餐，在飯店附近${meal('晚餐',Shops.byHotel(t,day))}</div></li>`:''}</ol>${F.rest.length?`<p class="dish">還想吃：${F.rest.map(x=>`<a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.n)}</a>`).join('、')}</p>`:''}`:`<div class="empty"><b>${none(d,s)}</b><p>${d.to-d.from<90?(day===0?'到的時間晚，先進飯店休息。':'一早就要去機場，不排景點。'):'這天留白，可以自己加景點。'}</p></div>`}
   <div class="act"><button class="u" data-a="add">加景點</button>${d.ids.length>1?'<button class="u" data-a="sort">排成最順的路線</button>':''}${tail(t)}</div><p class="note">移動時間用直線距離估算，實際班次請按「看路線」。</p>`;
   el.scrollTop=sc;const tb=el.querySelector('#dtabs [aria-pressed=true]');if(tb)$('dtabs').scrollLeft=tb.offsetLeft-120;
-  if(!keep||keep==='map'){at=-1;Sandbox.show({region:(G=>G.length>1?'jp':G[0])([...new Set([...(d.a?[d.a.rg,d.b.rg]:[r.region]),...d.ids.map(i=>SPOTS[i].region)])]),date:d.date,hotel:d.a?place(d.a):{lat:h.lat,lon:h.lon,n:h.n},end:d.b&&d.a.s!==d.b.s?place(d.b):null,stops:d.ids.map(i=>{const p=SPOTS[i];return{id:i,lat:p.lat,lon:p.lon,n:p.n,short:p.n.split(/與|（| 展/)[0],type:p.type};}),legs:s.items.filter(i=>i.k==='move').map(i=>i.by==='rail'?Object.assign({},i,{by:'train'}):i),pick:i=>mark(d.ids.indexOf(i)+1)});playBtn();$('bplay').hidden=!gl||!s.items.length;}
+  if(!keep||keep==='map'){at=-1;const T=Shops.trail(t,day,s),node=x=>({id:x.id,no:x.no,eat:x.eat,lat:x.lat,lon:x.lon,n:x.n,short:x.eat?(x.n.length>9?x.n.slice(0,8)+'…':x.n):x.n.split(/與|（| 展/)[0],type:x.eat?'food':SPOTS[x.id].type,w:x.eat?.62:1});Sandbox.show({region:(G=>G.length>1?'jp':G[0])([...new Set([...(d.a?[d.a.rg,d.b.rg]:[r.region]),...d.ids.map(i=>SPOTS[i].region)])]),date:d.date,hotel:d.a?place(d.a):{lat:h.lat,lon:h.lon,n:h.n},end:d.b&&d.a.s!==d.b.s?place(d.b):null,stops:T.stops.map(node),extra:T.rest.map(node),legs:T.legs,pick:i=>{const x=[...T.stops,...T.rest].find(k=>k.id===i);x.eat?eatCard(x,day):mark(x.no);}});playBtn();$('bplay').hidden=!gl||!s.items.length;}
 }
+/* 地圖上的餐廳點開 */
+const eatCard=(x,d)=>open(`<h2>${esc(x.n)}</h2><p class="tip">第${P.kan(d+1)}天${/餐/.test(x.eat)?x.eat:'想吃的店'}</p><p class="note">${x.ok?'位置來自 OpenStreetMap 或你貼的 Google 地圖連結。出發前請看 Google 地圖有沒有營業。':'還沒查到確切位置，先標在附近的景點旁，請看 Google 地圖。'}</p><div class="lk"><a href="${esc(x.id)}" target="_blank" rel="noopener">Google 地圖</a></div><button class="big c" data-shut>關閉</button>`);
 /* 沙盤上每天的起點、終點：機場或住宿 */
 const place=e=>({lat:e.lat,lon:e.lon,n:e.n,type:e.k?'hotel':'airport',tag:e.k?'住':'機'});
 const hi=d=>document.querySelectorAll('.row').forEach(e=>e.classList.toggle('on',+e.dataset.c===d));
@@ -275,7 +277,7 @@ function go(p){page=p;for(const s of['plan','trip','saved'])$(s).classList.toggl
   if(p==='trip')return trip();view();if(p==='saved')saved();else form();cover();}
 $('top').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);};
 if(!CHARS[D.pet])D.pet='li';gl=typeof THREE!=='undefined'&&Sandbox.init($('gl'),$('tags'),$('north'));if(gl)Sandbox.setPet(D.pet);
-Overview.init($('omap'),p=>{if(!p.eat)return detail(p.id,p.day>=0?D.cur.days[p.day].date:'');open(`<h2>${esc(p.n)}</h2><p class="tip">第${P.kan(p.day+1)}天要吃的店</p><p class="note">位置是大概標示，確切地點請看 Google 地圖。</p><div class="lk"><a href="${esc(p.id)}" target="_blank" rel="noopener">Google 地圖</a></div><button class="big c" data-shut>關閉</button>`);});go(D.cur?'trip':'plan');
+Overview.init($('omap'),p=>{if(!p.eat)return detail(p.id,p.day>=0?D.cur.days[p.day].date:'');eatCard(Object.assign({},p,{eat:p.meal}),p.day);});go(D.cur?'trip':'plan');
 /* 收起地圖，下面的行程就能用整個畫面；打開時重畫一次 */
 function fold(v){D.fold=v;save();document.body.classList.toggle('nomap',v);if(!v&&page==='trip'){drawn='';trip('stay');}const b=v?document.querySelector('.fold'):$('bfold');b&&b.focus({preventScroll:true});}
 $('bfold').onclick=()=>fold(true);document.body.classList.toggle('nomap',D.fold);

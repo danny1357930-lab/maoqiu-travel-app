@@ -31,9 +31,11 @@ function hillG(r,h,c,snow,fuji){const pts=fuji?[[0,1],[.13,.97],[.2,.8],[.36,.5]
   return paint(g,(x,y,z)=>{const a=Math.atan2(z,x),t=y/h;return fuji?(t>.62+Math.sin(a*7)*.07?'#ffffff':t>.25?'#93a3b4':'#9db18f'):snow&&t>.35?'#ffffff':t>.55+Math.sin(a*4)*.08?c[1]:c[0];});}
 /* ---------- 建一座沙盤 ---------- */
 function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();const a=m.material;if(a&&a.userData&&a.userData.own){if(a.map)a.map.dispose();a.dispose();}});}
+/* 住宿、照順序的景點和餐廳、終點、還沒排進路線的店 */
+const all=o=>[o.hotel,...o.stops,...(o.end?[o.end]:[]),...(o.extra||[])];
 function build(o,tiles){
   if(world){S.remove(world.g);dispose(world.g);}
-  const g=new THREE.Group(),G=GEO[o.region],P=pal(o.region,o.date),nodes=[o.hotel,...o.stops,...(o.end?[o.end]:[])],{P:pos,T:real,pr,k,big,box:bnd}=Streets.arrange(nodes,o.wide),away=i=>Math.hypot(pos[i][0]-real[i][0],pos[i][1]-real[i][1])>.3*big,rd=rng(nodes.reduce((n,s)=>n+s.lat*1e4+s.lon*1e3|0,7));
+  const g=new THREE.Group(),G=GEO[o.region],P=pal(o.region,o.date),nodes=all(o),endI=o.stops.length+1,{P:pos,T:real,pr,k,big,box:bnd}=Streets.arrange(nodes,o.wide),away=i=>Math.hypot(pos[i][0]-real[i][0],pos[i][1]-real[i][1])>.3*big,rd=rng(nodes.reduce((n,s)=>n+s.lat*1e4+s.lon*1e3|0,7));
   const polys=[];for(const f of G.land){const q=[];for(let i=0;i<f.length;i+=2)q.push(pr(f[i+1]/1e4,f[i]/1e4));if(!q.some(p=>Math.abs(p[0])<14&&Math.abs(p[1])<14)&&q.length<40)continue;const c=clip(q);if(c.length>2)polys.push(c);}
   // 同一張畫布畫海面與地面
   const PX=1024,m2=v=>(v+S2)/(2*S2)*PX,tex=fn=>{const t=canvasTex(PX,PX,fn);return t;},trace=(c,p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(m2(q[0]),m2(q[1])):c.moveTo(m2(q[0]),m2(q[1])));c.closePath();};
@@ -53,8 +55,8 @@ function build(o,tiles){
   // 底座：深藍金線
   const base=new THREE.Mesh(merge(flatG([bx(21.4,.9,21.4,0,-1.0,0,'#efece4'),bx(21.7,.16,21.7,0,-.42,0,'#d8d2c4'),...[[0,1],[0,-1],[1,0],[-1,0]].map(([a,b])=>bx(a?.5:21.4,.42,a?21.4:.5,a*10.45,-.18,b*10.45,'#f7f5ef'))])),modelMat());base.receiveShadow=true;const bg=new THREE.Group();bg.add(base);g.add(inkify(bg));
   // 路線
-  const dots=pos.concat(real),far=(x,z,d,l=dots)=>l.every(p=>Math.hypot(p[0]-x,p[1]-z)>d),legs=[],order=[...o.stops.map((_,i)=>i+1)],seq=(o.stops.length||o.end)&&o.route!==false?[0,...order,o.end?nodes.length-1:0]:[];
-  for(let i=0;i+1<seq.length;i++){const ia=seq[i],ib=seq[i+1],a=real[ia],b=real[ib],dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,bow=clamp(d*.1,.15,.8)*(i===seq.length-2&&o.stops.length===1?-1:1),ra=away(ia)?.1:Math.min(1.12*big,d*.36),rb=away(ib)?.1:Math.min(1.12*big,d*.36);
+  const dots=pos.concat(real),far=(x,z,d,l=dots)=>l.every(p=>Math.hypot(p[0]-x,p[1]-z)>d),legs=[],order=[...o.stops.map((_,i)=>i+1)],seq=(o.stops.length||o.end)&&o.route!==false?[0,...order,o.end?endI:0]:[];
+  for(let i=0;i+1<seq.length;i++){const ia=seq[i],ib=seq[i+1],a=real[ia],b=real[ib],dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,bow=clamp(d*.1,.15,.8)*(i===seq.length-2&&o.stops.length===1?-1:1),ra=away(ia)?.1:Math.min(1.12*big*(nodes[ia].w||1),d*.36),rb=away(ib)?.1:Math.min(1.12*big*(nodes[ib].w||1),d*.36);
     const A=V3(a[0]+ux*ra,LAND+.1,a[1]+uz*ra),B=V3(b[0]-ux*rb,LAND+.1,b[1]-uz*rb),M=V3((a[0]+b[0])/2-uz*bow,LAND+.1,(a[1]+b[1])/2+ux*bow),c=new THREE.QuadraticBezierCurve3(A,M,B),wet=[.3,.5,.7].some(t=>{const q=c.getPoint(t);return!inside(q.x,q.z,polys);});if(wet&&d>3.4)c.v1.y+=1.1;
     const by=(o.legs[i]||{}).by||'transit',col={walk:'#b9301a',transit:'#b9301a',car:'#b9301a'}[by],grp=new THREE.Group();
     if(by==='walk'){const n=Math.max(3,Math.round(c.getLength()/.36)),L=[];for(let j=0;j<=n;j++){const q=c.getPoint(j/n);L.push(sp(.1,q.x,q.y+.02,q.z,'#b9301a',1,.6,1));}const m=new THREE.Mesh(merge(flatG(L)),modelMat());grp.add(m);}
@@ -62,7 +64,7 @@ function build(o,tiles){
     inkify(grp);g.add(grp);legs.push({c,by,len:c.getLength(),dur:clamp(c.getLength()/2.6,1.3,3.4),a:seq[i],b:seq[i+1]});}
   const onRoute=(x,z,d)=>legs.some(l=>{for(let t=0;t<=1;t+=.125){const q=l.c.getPoint(t);if(Math.hypot(q.x-x,q.z-z)<d)return true;}return false;});
   // 景點
-  nodes.forEach((n,i)=>{const h=new THREE.Group(),pd=new THREE.Mesh(merge(flatG([cy(1.22,1.3,.2,0,0,0,'#d8d2c4',28),cy(1.14,1.14,.06,0,.19,0,i&&n!==o.end?'#fbf9f4':'#8b867b',28)])),modelMat());pd.receiveShadow=true;const pg=new THREE.Group();pg.add(pd);h.add(inkify(pg));const m=buildModel(i?n.type:n.type||'hotel');m.position.y=.24;m.scale.setScalar(.95);m.rotation.y=-.15;h.add(m);h.position.set(pos[i][0],LAND-.04,pos[i][1]);h.userData.m=m;h.scale.setScalar(big);g.add(h);n._g=h;});
+  nodes.forEach((n,i)=>{const h=new THREE.Group(),pd=new THREE.Mesh(merge(flatG([cy(1.22,1.3,.2,0,0,0,'#d8d2c4',28),cy(1.14,1.14,.06,0,.19,0,i&&n!==o.end?'#fbf9f4':'#8b867b',28)])),modelMat());pd.receiveShadow=true;const pg=new THREE.Group();pg.add(pd);h.add(inkify(pg));const m=buildModel(i?n.type:n.type||'hotel');m.position.y=.24;m.scale.setScalar(.95);m.rotation.y=-.15;h.add(m);h.position.set(pos[i][0],LAND-.04,pos[i][1]);h.userData.m=m;h.scale.setScalar(big*(n.w||1));g.add(h);n._g=h;});
   // 模型站旁邊時，用紅點和細線標出真正的位置
   {const L=[];nodes.forEach((n,i)=>{if(!away(i))return;const[a,b]=[real[i],pos[i]],dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz),q=bx(d,.05,.07,0,0,0,'#1d1d1b');q.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx)).setPosition((a[0]+b[0])/2,LAND+.06,(a[1]+b[1])/2));L.push(q,cy(.2,.2,.08,a[0],LAND+.02,a[1],'#ffffff',20),cy(.14,.14,.12,a[0],LAND+.03,a[1],'#b9301a',20));});if(L.length)g.add(new THREE.Mesh(merge(flatG(L)),modelMat()));}
   // 山
@@ -98,11 +100,11 @@ function posePet(m,{run=0,mv=0,wave=1,sit=0,smile=0}){ // 站、走、坐、揮�
 }
 /* ---------- 標籤 ---------- */
 let dirEl=null;
-function tags(){tagEl.innerHTML='';if(cur.hero&&!cur.names)return;world.nodes.forEach((n,i)=>{const b=document.createElement('button');const st=!i||n===cur.end;b.className='tag'+(st?' ho':'');b.type='button';if(cur.route!==false||!i){const e=document.createElement('b');e.textContent=st?n.tag||'住':i;b.append(e);}const s=document.createElement('span');s.textContent=n.short||n.n;b.append(s);b.onclick=()=>{if(i){focus(i);cur.pick&&cur.pick(n.id);}else reset();};tagEl.append(b);n._t=b;});}
+function tags(){tagEl.innerHTML='';if(cur.hero&&!cur.names)return;world.nodes.forEach((n,i)=>{const b=document.createElement('button');const st=!i||n===cur.end;b.className='tag'+(st?' ho':n.eat?' ea':'');b.type='button';if(cur.route!==false||!i){const e=document.createElement('b');e.textContent=st?n.tag||'住':n.eat?'食':n.no||i;b.append(e);}const s=document.createElement('span');s.textContent=n.short||n.n;b.append(s);b.onclick=()=>{if(i){focus(i);cur.pick&&cur.pick(n.id);}else reset();};tagEl.append(b);n._t=b;});}
 /* 名牌先試模型上面，會蓋到別的模型或名牌就改放下面，再不行才縮成編號，貼在模型上 */
 function placeTags(){
-  if(!world)return;const v=new THREE.Vector3(),done=world.map?[{x:W-75,y:58,w:150}]:[],px=(x,y,z)=>{v.set(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H,v.z];},cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),b=world.big;
-  const L=world.nodes.filter(n=>n._t).map(n=>{const g=n._g.position,h=n.type==='needle'||n.type==='tower'?3.3:2.75,a=px(g.x,g.y+h*b,g.z),c=px(g.x,g.y+.6*b,g.z),e=px(g.x+cy*b,g.y+.6*b,g.z-sy*b),f=px(g.x+sy*1.35*b,g.y,g.z+cy*1.35*b);return{n,x:a[0],y:a[1],z:c[2],cx:c[0],cy:c[1],r:Math.hypot(e[0]-c[0],e[1]-c[1])*.8,low:f[1]+27};}).sort((a,b)=>a.z-b.z);
+  if(!world)return;const v=new THREE.Vector3(),done=world.map?[{x:W-75,y:58,w:150}]:[],px=(x,y,z)=>{v.set(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H,v.z];},cy=Math.cos(view.yaw),sy=Math.sin(view.yaw);
+  const L=world.nodes.filter(n=>n._t).map(n=>{const g=n._g.position,b=world.big*(n.w||1),h=n.type==='needle'||n.type==='tower'?3.3:2.75,a=px(g.x,g.y+h*b,g.z),c=px(g.x,g.y+.6*b,g.z),e=px(g.x+cy*b,g.y+.6*b,g.z-sy*b),f=px(g.x+sy*1.35*b,g.y,g.z+cy*1.35*b);return{n,x:a[0],y:a[1],z:c[2],cx:c[0],cy:c[1],r:Math.hypot(e[0]-c[0],e[1]-c[1])*.8,low:f[1]+27};}).sort((a,b)=>a.z-b.z);
   const hit=(t,x,y,w)=>done.some(d=>Math.abs(d.x-x)<(d.w+w)/2+2&&Math.abs(d.y-y)<26)||L.some(m=>m!==t&&Math.abs(m.cx-x)<w/2+m.r&&y>m.cy-m.r&&y-24<m.cy+m.r);
   for(const t of L){
     const el=t.n._t,w=t.n._w||(t.n._w=el.offsetWidth),off=t.x<-20||t.x>W+20||t.cy<-30||t.cy>H+30,X=q=>W>q+8?clamp(t.x,q/2+4,W-q/2-4):t.x,top=Math.max(t.y,28);let x=X(w),y=0,mini=false;
@@ -140,7 +142,7 @@ function step(dt){
     
     if(cur.hero){r.scale.setScalar(2.55*pet.ch.h);r.position.set(0,LAND+.22,6.1);r.rotation.y=goal.yaw+Math.sin(T*.7)*.08;posePet(pet,{smile:T%7<1.6});}
     else if(playing&&w.legs[seg]){
-      const l=w.legs[seg];if(segT<1){segT=Math.min(1,segT+dt/l.dur*(reduce?3:1));if(segT===1)onStep(l.b,seg);}else segT+=dt;
+      const l=w.legs[seg];if(segT<1){segT=Math.min(1,segT+dt/l.dur*(reduce?3:1));if(segT===1)onStep(l.b?w.nodes[l.b].no||0:0,seg);}else segT+=dt;
       const u=Math.min(1,segT),e=u*u*(3-2*u),p=l.c.getPoint(e),tg=l.c.getTangent(clamp(e,.01,.99)),yw=Math.atan2(tg.x,tg.z);
       if(l.by==='walk'){r.position.set(p.x,p.y-.08,p.z);r.rotation.y=yw;r.scale.setScalar(.95*pet.ch.h);posePet(pet,{run:T*11,mv:segT<1?1:0,wave:segT>=1,smile:segT>=1});}
       else{const v=veh[veh[l.by]?l.by:'train'];v.visible=true;v.position.set(p.x,p.y+Math.abs(Math.sin(T*14))*.025*(segT<1),p.z);v.rotation.set(-Math.asin(clamp(tg.y,-.6,.6)),yw,0,'YXZ');r.position.copy(v.position);r.position.y+=.22;r.rotation.y=yw;r.scale.setScalar(.86*pet.ch.h);posePet(pet,{sit:1,wave:segT>=1,smile:segT>=1});}
@@ -168,9 +170,9 @@ return{
     veh={car:buildVehicle('car'),train:buildVehicle('train'),fly:buildModel('plane')};for(const v of Object.values(veh)){v.scale.setScalar(.62);v.visible=false;}
     input();new ResizeObserver(resize).observe(box);resize();ok=true;raf=requestAnimationFrame(frame);return true;
   },
-  show(o){if(!ok)return;cur=o;playing=false;seg=segT=0;build(o,Streets.ready(Streets.arrange([o.hotel,...o.stops,...(o.end?[o.end]:[])],o.wide).box));touched=T;
+  show(o){if(!ok)return;cur=o;playing=false;seg=segT=0;build(o,Streets.ready(Streets.arrange(all(o),o.wide).box));touched=T;
     if(!world.map)Streets.load(world.bnd).then(t=>{if(t&&cur===o&&!world.map)build(o,t);});resize();reset();if(o.hero||o.snap)Object.assign(view,goal);},
-  setPet,focus,reset(){touched=T;reset();},
+  setPet,focus(no){if(world)focus(world.nodes.findIndex(n=>n.no===no));},reset(){touched=T;reset();},
   play(v=true){if(!ok||!world||!world.legs.length)return false;playing=v;if(v){if(seg>=world.legs.length){seg=0;segT=0;}follow=true;Object.assign(goal,{dist:13,pit:.72});}else{follow=false;}return playing;},
   playing:()=>playing,restart(){seg=segT=0;},set onStep(f){onStep=f;},run(v){on=v;},ok:()=>ok,
   /* 測試用：停下迴圈，手動往前走 */
