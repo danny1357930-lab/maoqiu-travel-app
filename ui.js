@@ -100,7 +100,7 @@ const mapLink=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeU
 /* 圖的部分：規劃和總覽用線條地圖，單日用沙盤 */
 function view(){
   const tr=page==='trip'&&!!D.cur,one=tr&&day>=0;document.body.classList.toggle('none',!tr);
-  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=one?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
+  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=$('north').style.visibility=one?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
 }
 /* 好評、差評和評論時間 */
 const today=()=>{const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;};
@@ -274,7 +274,7 @@ $('saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('share
 function go(p){page=p;for(const s of['plan','trip','saved'])$(s).classList.toggle('on',s===p);document.querySelectorAll('#top nav button').forEach(b=>b.dataset.go===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(p==='trip')return trip();view();if(p==='saved')saved();else form();cover();}
 $('top').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);};
-if(!CHARS[D.pet])D.pet='li';gl=typeof THREE!=='undefined'&&Sandbox.init($('gl'),$('tags'));if(gl)Sandbox.setPet(D.pet);
+if(!CHARS[D.pet])D.pet='li';gl=typeof THREE!=='undefined'&&Sandbox.init($('gl'),$('tags'),$('north'));if(gl)Sandbox.setPet(D.pet);
 Overview.init($('omap'),p=>{if(!p.eat)return detail(p.id,p.day>=0?D.cur.days[p.day].date:'');open(`<h2>${esc(p.n)}</h2><p class="tip">第${P.kan(p.day+1)}天要吃的店</p><p class="note">位置是大概標示，確切地點請看 Google 地圖。</p><div class="lk"><a href="${esc(p.id)}" target="_blank" rel="noopener">Google 地圖</a></div><button class="big c" data-shut>關閉</button>`);});go(D.cur?'trip':'plan');
 /* 收起地圖，下面的行程就能用整個畫面；打開時重畫一次 */
 function fold(v){D.fold=v;save();document.body.classList.toggle('nomap',v);if(!v&&page==='trip'){drawn='';trip('stay');}const b=v?document.querySelector('.fold'):$('bfold');b&&b.focus({preventScroll:true});}
