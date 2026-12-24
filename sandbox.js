@@ -10,7 +10,7 @@ const PEAKS={ // 緯度, 經度, 半徑公里, 名稱（Fuji 另有造型）
   tohoku:[[39.8527,141.001,8],[40.659,140.877,8],[40.6556,140.3031,7,'fuji'],[39.7611,140.7994,7],[39.5586,141.4886,8],[38.9608,140.7883,8],[38.1438,140.44,8],[38.4088,140.7119,5],[40.92,140.62,3]]
 };
 const Sandbox=(()=>{
-let R,S,cam,cv,box,W=0,H=0,sun,hemi,world=null,cur=null,veh={},pet=null,petK='',T=0,last=0,raf=0,on=true,tagEl,onStep=()=>{},ok=false;
+let R,S,cam,cv,box,W=0,H=0,sun,hemi,world=null,cur=null,veh={},pet=null,petK='',T=0,last=0,raf=0,on=true,tagEl,onStep=()=>{},onTime=()=>{},ok=false;
 const S2=10,LAND=.34,view={yaw:0,pit:1.13,dist:24,tx:0,tz:0,ty:0},goal={...view};let drag=null,ptr=new Map(),pinch=0,playing=false,seg=0,segT=0,follow=false,touched=0;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- 幾何 ---------- */
@@ -103,7 +103,7 @@ let dirEl=null;
 function tags(){tagEl.innerHTML='';if(cur.hero&&!cur.names)return;world.nodes.forEach((n,i)=>{const b=document.createElement('button');const st=!i||n===cur.end;b.className='tag'+(st?' ho':n.eat?' ea':'');b.type='button';if(cur.route!==false||!i){const e=document.createElement('b');e.textContent=st?n.tag||'住':n.eat?'食':n.no||i;b.append(e);}const s=document.createElement('span');s.textContent=n.short||n.n;b.append(s);b.onclick=()=>{if(i){focus(i);cur.pick&&cur.pick(n.id);}else reset();};tagEl.append(b);n._t=b;});}
 /* 名牌先試模型上面，會蓋到別的模型或名牌就改放下面，再不行才縮成編號，貼在模型上 */
 function placeTags(){
-  if(!world)return;const v=new THREE.Vector3(),done=world.map?[{x:W-75,y:58,w:150}]:[],px=(x,y,z)=>{v.set(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H,v.z];},cy=Math.cos(view.yaw),sy=Math.sin(view.yaw);
+  if(!world)return;const v=new THREE.Vector3(),done=[{x:W-26,y:40,w:44},...(world.map?[{x:W-75,y:58,w:150}]:[]),...(playing||seg||segT?[{x:105,y:34,w:200},{x:105,y:58,w:200}]:[])],px=(x,y,z)=>{v.set(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H,v.z];},cy=Math.cos(view.yaw),sy=Math.sin(view.yaw);
   const L=world.nodes.filter(n=>n._t).map(n=>{const g=n._g.position,b=world.big*(n.w||1),h=n.type==='needle'||n.type==='tower'?3.3:2.75,a=px(g.x,g.y+h*b,g.z),c=px(g.x,g.y+.6*b,g.z),e=px(g.x+cy*b,g.y+.6*b,g.z-sy*b),f=px(g.x+sy*1.35*b,g.y,g.z+cy*1.35*b);return{n,x:a[0],y:a[1],z:c[2],cx:c[0],cy:c[1],r:Math.hypot(e[0]-c[0],e[1]-c[1])*.8,low:f[1]+27};}).sort((a,b)=>a.z-b.z);
   const hit=(t,x,y,w)=>done.some(d=>Math.abs(d.x-x)<(d.w+w)/2+2&&Math.abs(d.y-y)<26)||L.some(m=>m!==t&&Math.abs(m.cx-x)<w/2+m.r&&y>m.cy-m.r&&y-24<m.cy+m.r);
   for(const t of L){
@@ -131,6 +131,12 @@ function input(){
   const up=e=>{ptr.delete(e.pointerId);pinch=0;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();goal.dist=clamp(goal.dist*Math.exp(e.deltaY*.001),6,44);touched=T;},{passive:false});
 }
+/* 跑路線時現在幾點：路上從出發走到抵達，停留時走到下一段出發。停下來沒在跑就是 null */
+const STAY=1.6;
+function clock(){
+  const l=(playing||seg||segT)&&world.legs[seg],L=cur.legs||[],a=l&&L[seg];if(!a||a.s==null)return onTime(null);
+  const b=L[seg+1],go=segT<1;onTime(Math.round(go?lerp(a.s,a.e,segT):b?lerp(a.e,b.s,Math.min(1,(segT-1)/STAY)):a.e),go,l.by,world.nodes[l.b],!b);
+}
 /* ---------- 每一格 ---------- */
 function step(dt){
   T+=dt;if(!world)return;const w=world;
@@ -147,9 +153,10 @@ function step(dt){
       if(l.by==='walk'){r.position.set(p.x,p.y-.08,p.z);r.rotation.y=yw;r.scale.setScalar(.95*pet.ch.h);posePet(pet,{run:T*11,mv:segT<1?1:0,wave:segT>=1,smile:segT>=1});}
       else{const v=veh[veh[l.by]?l.by:'train'];v.visible=true;v.position.set(p.x,p.y+Math.abs(Math.sin(T*14))*.025*(segT<1),p.z);v.rotation.set(-Math.asin(clamp(tg.y,-.6,.6)),yw,0,'YXZ');r.position.copy(v.position);r.position.y+=.22;r.rotation.y=yw;r.scale.setScalar(.86*pet.ch.h);posePet(pet,{sit:1,wave:segT>=1,smile:segT>=1});}
       if(follow){goal.tx=p.x;goal.tz=p.z;goal.ty=.6;}
-      if(segT>=(l.b?2:1.3)){seg++;segT=0;if(seg>=w.legs.length){playing=false;onStep(-1,-1);reset();}}
+      if(segT>=1+STAY){seg++;segT=0;if(seg>=w.legs.length){playing=false;onStep(-1,-1);reset();}}
     }else{const p=w.pos[0];{const bg=w.big;r.position.set(p[0]+Math.sin(view.yaw)*1.0*bg,LAND+.2,p[1]+Math.cos(view.yaw)*1.0*bg);};r.rotation.y=view.yaw;r.scale.setScalar(.98*pet.ch.h);posePet(pet,{smile:T%6<1.4});}
   }
+  clock();
   const kk=Math.min(1,dt*5);for(const q in view)view[q]+=(goal[q]-view[q])*kk;
   const cp=Math.cos(view.pit);cam.position.set(view.tx+Math.sin(view.yaw)*cp*view.dist,view.ty+Math.sin(view.pit)*view.dist,view.tz+Math.cos(view.yaw)*cp*view.dist);cam.lookAt(view.tx,view.ty,view.tz);cam.updateMatrixWorld();if(dirEl)dirEl.firstElementChild.style.transform=`rotate(${view.yaw.toFixed(3)}rad)`;
 }
@@ -174,7 +181,7 @@ return{
     if(!world.map)Streets.load(world.bnd).then(t=>{if(t&&cur===o&&!world.map)build(o,t);});resize();reset();if(o.hero||o.snap)Object.assign(view,goal);},
   setPet,focus(no){if(world)focus(world.nodes.findIndex(n=>n.no===no));},reset(){touched=T;reset();},
   play(v=true){if(!ok||!world||!world.legs.length)return false;playing=v;if(v){if(seg>=world.legs.length){seg=0;segT=0;}follow=true;Object.assign(goal,{dist:13,pit:.72});}else{follow=false;}return playing;},
-  playing:()=>playing,restart(){seg=segT=0;},set onStep(f){onStep=f;},run(v){on=v;},ok:()=>ok,
+  playing:()=>playing,restart(){seg=segT=0;},set onStep(f){onStep=f;},set onTime(f){onTime=f;},run(v){on=v;},ok:()=>ok,
   /* 測試用：停下迴圈，手動往前走 */
   _step(n,dt=.05){cancelAnimationFrame(raf);for(let i=0;i<n;i++)step(dt);R.render(S,cam);placeTags();},_info:()=>R.info.render,_world:()=>world
 };

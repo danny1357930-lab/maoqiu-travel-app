@@ -306,16 +306,16 @@ const jp=x=>{const y=SHOPS.find(k=>url(k)===x.u);return y?y.jp:x.n;};
 function where(x){
   const y=SHOPS.find(k=>url(k)===x.u),a=y&&SHOPAT[y.jp]||PL.at(x.u);if(a)return{lat:a[0],lon:a[1],ok:1};const p=S[x.s];return p?{lat:p.lat-.0012,lon:p.lon+.0012,ok:0}:null;
 }
-/* 一天照順序經過的景點和選好的店：stops 照走的順序，legs 每一段怎麼去，rest 是想吃但還沒排進哪一餐的 */
+/* 一天照順序經過的景點和選好的店：stops 照走的順序，legs 每一段怎麼去、幾點出發（s）幾點到（e），rest 是想吃但還沒排進哪一餐的 */
 function trail(t,i,sm){
-  const d=t.days[i],r=P.norm(t.req),s=sm&&sm.F?sm:sim(t,i),F=s.F,h=P.hotel(r),A=d.a||h,B=d.b||h,R={stops:[],legs:[],rest:[]};let by='walk',no=0;const used=new Set(),rec=(x,p,eat)=>({id:x.u,n:x.n,eat,no:0,lat:p.lat,lon:p.lon,ok:p.ok});
-  const go=()=>{R.legs.push({by});by='walk';};
+  const d=t.days[i],r=P.norm(t.req),s=sm&&sm.F?sm:sim(t,i),F=s.F,h=P.hotel(r),A=d.a||h,B=d.b||h,R={stops:[],legs:[],rest:[]};let by='walk',no=0,m0=null,m1=0;const used=new Set(),rec=(x,p,eat)=>({id:x.u,n:x.n,eat,no:0,lat:p.lat,lon:p.lon,ok:p.ok});
+  const go=at=>{R.legs.push({by,s:m0==null?at:m0,e:m0==null?at:m1});by='walk';m0=null;};
   for(const k of s.items){
-    if(k.k==='move')by=k.by==='rail'?'train':k.by;
-    else if(k.k==='stop'){const p=S[k.id];go();R.stops.push({id:k.id,n:p.n,eat:'',no:++no,sq:no,lat:p.lat,lon:p.lon,ok:1});}
-    else if(k.shop){go();used.add(k.n);R.stops.push(Object.assign(rec(F[k.n],s.food[k.n],k.n),{sq:no+(k.n==='午餐'?.4:.6)}));}
+    if(k.k==='move'){by=k.by==='rail'?'train':k.by;if(m0==null)m0=k.s;m1=k.e;}
+    else if(k.k==='stop'){const p=S[k.id];go(k.s);R.stops.push({id:k.id,n:p.n,eat:'',no:++no,sq:no,lat:p.lat,lon:p.lon,ok:1});}
+    else if(k.shop){go(k.s);used.add(k.n);R.stops.push(Object.assign(rec(F[k.n],s.food[k.n],k.n),{sq:no+(k.n==='午餐'?.4:.6)}));}
   }
-  if(R.stops.length||A.s!==B.s)go();
+  if(R.stops.length||A.s!==B.s)go(s.end);
   for(const m of['午餐','晚餐'])if(F[m]&&!used.has(m)&&s.food[m])R.rest.push(rec(F[m],s.food[m],m));
   for(const x of F.rest){const p=where(x);if(p)R.rest.push(rec(x,p,'想吃'));}
   return R;

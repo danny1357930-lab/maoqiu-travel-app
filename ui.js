@@ -99,7 +99,7 @@ const mapLink=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeU
 /* 圖的部分：規劃和總覽用線條地圖，單日用沙盤 */
 function view(){
   const tr=page==='trip'&&!!D.cur,one=tr&&day>=0;document.body.classList.toggle('none',!tr);
-  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=$('north').style.visibility=one&&gl?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
+  $('omap').hidden=$('zb').hidden=one;$('vt').hidden=one;$('gl').style.visibility=$('tags').style.visibility=$('clk').style.visibility=$('north').style.visibility=one&&gl?'':'hidden';$('nogl').hidden=gl||!one;$('bplay').hidden=!one||!gl;$('breset').hidden=one&&!gl;Sandbox.run(one);
 }
 /* 好評、差評和評論時間 */
 const today=()=>{const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;};
@@ -220,6 +220,8 @@ const mark=n=>{lit(n);const e=$('s'+n);if(e){const b=$('trip'),y=e.getBoundingCl
 const playBtn=()=>{$('bplay').innerHTML=Sandbox.playing()?'<svg viewBox="0 0 24 24"><path d="M5 3h4v18H5zM15 3h4v18h-4z"/></svg>暫停':'<svg viewBox="0 0 24 24"><path d="M5 2l16 10L5 22z"/></svg>跑一遍';};
 $('bplay').onclick=()=>{Sandbox.play(!Sandbox.playing());playBtn();};$('zin').onclick=()=>Overview.by(1.6);$('zout').onclick=()=>Overview.by(1/1.6);
 $('breset').onclick=()=>{if(page!=='trip'||!D.cur||day<0){Overview.home();return hi(-1);}if(Sandbox.playing())Sandbox.play(false);Sandbox.reset();playBtn();};
+/* 跑路線時左上角的時間 */
+let clk='';Sandbox.onTime=(m,go,by,n,last)=>{const t=m==null?'':`<b>${P.hm(m)}</b><span>${go?`${P.BY[by==='train'?'rail':by]}${last?'，'+P.goal(D.cur.days[day]):`往${esc(n.n)}`}`:esc(n.n)}</span>`;if(t===clk)return;clk=t;$('clk').innerHTML=t;$('clk').hidden=!t;};
 Sandbox.onStep=k=>{if(page!=='trip'||day<0)return;if(k<0){Sandbox.restart();playBtn();lit(-1);}else mark(k||-1);};
 const change=q=>{D.cur=q;save();trip('map');};
 $('trip').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset,t=D.cur;
