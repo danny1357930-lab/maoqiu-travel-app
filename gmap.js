@@ -3,10 +3,10 @@
    Google 的限制：手機瀏覽器一條路線中間最多 3 站，電腦 9 站，網址最長 2048 字；大眾運輸不能設中間站。 */
 const GMap=(()=>{
 const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,P=N?require('./planner.js'):Planner,H=N?require('./hotels.js').Hotels:Hotels,SH=N?require('./shops.js').Shops:Shops,L0=N?require('./shops.js').SHOPS:SHOPS;
-const shopName=x=>{const y=L0.find(k=>SH.url(k)===x.u);return y?y.jp:x.n;};
+const shopName=SH.jp;
 /* 一天照時間經過的地方；選好的店也算一站。搭新幹線或飛機的地方斷開，因為不能和其他站排在同一條路線 */
 function stops(t,i){
-  const r=P.norm(t.req),d=t.days[i],s=P.simulate(d.ids,d,r),F=SH.day(t,i,s),G=[[]],add=(q,n)=>{const g=G[G.length-1];if(!g.length||g[g.length-1].q!==q)g.push({q,n});};
+  const r=P.norm(t.req),d=t.days[i],s=SH.sim(t,i),F=s.F,G=[[]],add=(q,n)=>{const g=G[G.length-1];if(!g.length||g[g.length-1].q!==q)g.push({q,n});};
   if(!s.items.length)return[];const a=H.end(t,d,'a'),b=H.end(t,d,'b');add(a,d.a?d.a.n:P.hotel(r).n);
   for(const k of s.items){
     if(k.k==='move'){if(k.by==='rail'||k.by==='fly')G.push([]);if(k.to==='hotel')add(b,d.b?d.b.n:P.hotel(r).n);}
@@ -25,7 +25,7 @@ const cell=v=>{let s=String(v??'').replace(/\s+/g,' ').trim();if(/^[=+\-@]/.test
 function csv(t){
   const r=P.norm(t.req),R=[['名稱','天','時間','緯度','經度','日文名','說明']],row=(...a)=>R.push(a);
   const inn=new Set();for(const z of P.stays(r)){const n=(t.book&&t.book[z.k])||z.jp||z.n;if(!inn.has(n)){inn.add(n);row(`住宿 ${z.n}`,`第${P.kan(z.day+1)}天`,'',z.lat,z.lon,n,`住 ${z.nights} 晚。位置標在車站附近`);}}
-  t.days.forEach((d,i)=>{const s=P.simulate(d.ids,d,r),F=SH.day(t,i,s);let n=0;for(const k of s.items)if(k.k==='stop'){const p=S[k.id];n++;const eat=['午餐','晚餐'].filter(m=>F[m]&&(k.eat===m||SH.slots(s.items).some(x=>x[0]===m&&x[1]===k.id))).map(m=>`${m}：${F[m].n}`);row(`${i+1}-${n} ${p.n}`,`第${P.kan(i+1)}天`,`${P.dLabel(d.date)} ${P.hm(k.s)}–${P.hm(k.e)}`,p.lat,p.lon,p.jp,[p.tip,...eat].join('。'));}});
+  t.days.forEach((d,i)=>{const s=SH.sim(t,i),F=s.F;let n=0;for(const k of s.items)if(k.k==='stop'){const p=S[k.id];n++;const eat=['午餐','晚餐'].filter(m=>F[m]&&(k.eat===m||SH.slots(s.items).some(x=>x[0]===m&&x[1]===k.id))).map(m=>`${m}：${F[m].n}`);row(`${i+1}-${n} ${p.n}`,`第${P.kan(i+1)}天`,`${P.dLabel(d.date)} ${P.hm(k.s)}–${P.hm(k.e)}`,p.lat,p.lon,p.jp,[p.tip,...eat].join('。'));}});
   return R.map(a=>a.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 const file=t=>`旅日帖_${P.name(P.norm(t.req))}_${t.req.start}_地圖.csv`;

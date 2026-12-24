@@ -286,26 +286,41 @@ function dayOf(t,x){if(Number.isInteger(x.d))return t.days[x.d]?x.d:-1;if(!S[x.s
 function slots(items){const L=[];items.forEach((k,j)=>{if(k.k==='stop'&&k.eat)L.push([k.eat,k.id]);else if(k.n==='午餐'||k.n==='晚餐'){const o=items.slice(0,j).reverse().concat(items.slice(j)).find(x=>x.k==='stop');L.push([k.n,o?o.id:'']);}});return L;}
 /* 一天要吃的店：{午餐, 晚餐, rest 其他想吃的} */
 function day(t,i,sim){
-  const d=t.days[i],L=foods(t).filter(x=>dayOf(t,x)===i),R={rest:[]};if(!L.length)return R;const Z=slots((sim||P.simulate(d.ids,d,P.norm(t.req))).items),take=(m,f)=>{if(R[m])return;const j=L.findIndex(f);if(j>=0)R[m]=L.splice(j,1)[0];};
+  if(sim&&sim.F)return sim.F;const d=t.days[i],L=foods(t).filter(x=>dayOf(t,x)===i),R={rest:[]};if(!L.length)return R;const Z=slots((sim||P.simulate(d.ids,d,P.norm(t.req))).items),take=(m,f)=>{if(R[m])return;const j=L.findIndex(f);if(j>=0)R[m]=L.splice(j,1)[0];};
   for(const m of['午餐','晚餐'])take(m,x=>x.m===m);for(const[m,id]of Z)take(m,x=>!x.m&&x.s&&area(x.s)===area(id));for(const[m]of Z)take(m,x=>!x.m&&!x.s);R.rest=L;return R;
 }
+/* 一天的時間表，連選好的店的車程一起算。F＝那天吃哪幾間 */
+function sim(t,i,ids){
+  const d=t.days[i],r=P.norm(t.req),I=ids||d.ids,F=day(t,i,P.simulate(I,d,r)),food={};for(const m of['午餐','晚餐']){const p=F[m]&&where(F[m]);if(p)food[m]=p;}
+  return Object.assign(P.simulate(I,d,r,food),{F,food});
+}
+/* 晚上才從住宿出去吃的那間，單程怎麼去；已經排在路上就是 null */
+const night=(t,i,s)=>s.food['晚餐']&&!s.items.some(k=>k.n==='晚餐')?P.travel(t.days[i].b||P.hotel(P.norm(t.req)),s.food['晚餐'],P.norm(t.req)):null;
+/* 選了但那天時間排不進去的餐（例如下午才到、整天在樂園） */
+const miss=(t,i,s)=>['午餐','晚餐'].filter(m=>s.F[m]&&!slots(s.items).some(x=>x[0]===m)&&!(m==='晚餐'&&i<t.days.length-1));
 /* 回飯店後的晚餐：離飯店最近、有店可選的景點 */
 const byHotel=(t,i=0)=>{const h=(t.days[i]||{}).b||P.hotel(P.norm(t.req)),L=[...new Set(SHOPS.map(x=>x.s))].sort((a,b)=>P.kmOf(S[a],h)-P.kmOf(S[b],h));return P.kmOf(S[L[0]],h)<30?L[0]:'';};
+/* 查地圖用的日文店名 */
+const jp=x=>{const y=SHOPS.find(k=>url(k)===x.u);return y?y.jp:x.n;};
 /* 店的位置：內建座標、Google 地圖連結裡的座標，都沒有就放在旁邊的景點（ok:0＝大約） */
 function where(x){
   const y=SHOPS.find(k=>url(k)===x.u),a=y&&SHOPAT[y.jp]||PL.at(x.u);if(a)return{lat:a[0],lon:a[1],ok:1};const p=S[x.s];return p?{lat:p.lat-.0012,lon:p.lon+.0012,ok:0}:null;
 }
 /* 一天照順序經過的景點和選好的店：stops 照走的順序，legs 每一段怎麼去，rest 是想吃但還沒排進哪一餐的 */
-function trail(t,i,sim){
-  const d=t.days[i],r=P.norm(t.req),s=sim||P.simulate(d.ids,d,r),F=day(t,i,s),h=P.hotel(r),A=d.a||h,B=d.b||h,R={stops:[],legs:[],rest:[]};let by=null,no=0,cur=A;const used=new Set();
-  const go=(p,w)=>{const km=P.kmOf(cur,p);R.legs.push({by:w||(km<1.2?'walk':r.mode==='car'?'car':'transit')});cur=p;};
-  const eat=m=>{const x=F[m],p=x&&!used.has(m)&&where(x);if(!p)return;used.add(m);go(p,null);R.stops.push({id:x.u,n:x.n,eat:m,no:0,sq:no+(m==='午餐'?.4:.6),lat:p.lat,lon:p.lon,ok:p.ok});};
-  for(const k of s.items){if(k.k==='move'){by=k.by==='rail'?'train':k.by;if(k.to==='hotel')eat('晚餐');}else if(k.k==='stop'){const p=S[k.id];go(p,by);by=null;R.stops.push({id:k.id,n:p.n,eat:'',no:++no,sq:no,lat:p.lat,lon:p.lon,ok:1});if(k.eat)eat(k.eat);}else if(k.n==='午餐'||k.n==='晚餐')eat(k.n);}
-  eat('午餐');eat('晚餐');if(R.stops.length||A.s!==B.s)go(B,by);
-  for(const x of[...F.rest,...['午餐','晚餐'].filter(m=>F[m]&&!used.has(m)).map(m=>F[m])]){const p=where(x);if(p)R.rest.push({id:x.u,n:x.n,eat:'想吃',no:0,lat:p.lat,lon:p.lon,ok:p.ok});}
+function trail(t,i,sm){
+  const d=t.days[i],r=P.norm(t.req),s=sm&&sm.F?sm:sim(t,i),F=s.F,h=P.hotel(r),A=d.a||h,B=d.b||h,R={stops:[],legs:[],rest:[]};let by='walk',no=0;const used=new Set(),rec=(x,p,eat)=>({id:x.u,n:x.n,eat,no:0,lat:p.lat,lon:p.lon,ok:p.ok});
+  const go=()=>{R.legs.push({by});by='walk';};
+  for(const k of s.items){
+    if(k.k==='move')by=k.by==='rail'?'train':k.by;
+    else if(k.k==='stop'){const p=S[k.id];go();R.stops.push({id:k.id,n:p.n,eat:'',no:++no,sq:no,lat:p.lat,lon:p.lon,ok:1});}
+    else if(k.shop){go();used.add(k.n);R.stops.push(Object.assign(rec(F[k.n],s.food[k.n],k.n),{sq:no+(k.n==='午餐'?.4:.6)}));}
+  }
+  if(R.stops.length||A.s!==B.s)go();
+  for(const m of['午餐','晚餐'])if(F[m]&&!used.has(m)&&s.food[m])R.rest.push(rec(F[m],s.food[m],m));
+  for(const x of F.rest){const p=where(x);if(p)R.rest.push(rec(x,p,'想吃'));}
   return R;
 }
 const pins=t=>t.days.flatMap((d,i)=>{const T=trail(t,i);return[...T.stops,...T.rest].filter(x=>x.eat).map(x=>Object.assign({},x,{eat:1,day:i,meal:x.eat}));});
-return{star,page,talk,near,of,has,url,pick,toggle,move,dayOf,slots,day,foods,byHotel,pins,where,trail};
+return{star,page,talk,near,of,has,url,pick,toggle,move,dayOf,slots,day,foods,byHotel,pins,where,trail,sim,night,miss,jp};
 })();
 if(typeof module!=='undefined')module.exports={SHOPS,SHOPAT,TALK,Shops};

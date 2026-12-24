@@ -16,7 +16,7 @@ function wrap(c,s,w){
 const gmap=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const route=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}&travelmode=${{walk:'walking',car:'driving',transit:'transit',rail:'transit',fly:'transit'}[by]}`;
 function layout(t,c,o={}){
-  const r=P.norm(t.req),go=P.route(r),h=P.hotel(r),bk=HT.clean(t.book),my=PL.clean(t.places),links=[],sims=t.days.map(d=>P.simulate(d.ids,d,r)),name=P.name(r),mark=[...P.mark(r)],ms=Math.min(62,300/mark.length),all=t.days.flatMap(d=>d.ids);let pg=0,y=0,dry=0;
+  const r=P.norm(t.req),go=P.route(r),h=P.hotel(r),bk=HT.clean(t.book),my=PL.clean(t.places),links=[],sims=t.days.map((d,i)=>SH.sim(t,i)),name=P.name(r),mark=[...P.mark(r)],ms=Math.min(62,300/mark.length),all=t.days.flatMap(d=>d.ids);let pg=0,y=0,dry=0;
   const put=(s,x,yy,f,col,al)=>{if(dry)return;c.font=f;c.fillStyle=col||INK;c.textAlign=al||'left';c.fillText(s,x,yy);if(o.chars)o.chars(f,s);};
   const line=(yy,col,x=M,x2=RT)=>{if(dry)return;c.fillStyle=col||INK;c.fillRect(x,yy,x2-x,col?.6:.9);};
   const link=(x,yy,w,hh,url)=>{if(!dry)links.push({page:pg,x,y:yy,w,h:hh,url});};
@@ -58,19 +58,19 @@ function layout(t,c,o={}){
   for(const k of['hotel','car']){const L=my.filter(x=>x.k===k&&!HT.chosen(t).some(z=>z.n===x.n));if(!L.length)continue;y+=6;sub('我存的'+PL.KIND[k]);L.forEach(saved);}
   /* ---------- 每日時間表 ---------- */
   t.days.forEach((d,i)=>{
-    const s=sims[i],wn=Object.fromEntries(s.warn.map(w=>[w.id,w.m])),X=M+58,XW=RT-X,nm=k=>k==='hotel'?HT.end(t,d,'b'):k==='start'?HT.end(t,d,'a'):S[k].jp,F=SH.day(t,i,s),eat=m=>{const x=F[m];if(!x)return;y+=20;put((x.n.length>24?x.n.slice(0,24)+'…':x.n)+(SH.star(x)?' '+SH.star(x):''),X,y-4,font(12.5,700));act('看地圖',y-4,x.u);};
+    const s=sims[i],wn=Object.fromEntries(s.warn.map(w=>[w.id,w.m])),X=M+58,XW=RT-X,nm=k=>k==='hotel'?HT.end(t,d,'b'):k==='start'?HT.end(t,d,'a'):k.startsWith('eat:')?SH.jp(sims[i].F[k.slice(4)]):S[k].jp,F=SH.day(t,i,s),eat=m=>{const x=F[m];if(!x)return;y+=20;put((x.n.length>24?x.n.slice(0,24)+'…':x.n)+(SH.star(x)?' '+SH.star(x):''),X,y-4,font(12.5,700));act('看地圖',y-4,x.u);};
     if(i===0||y>H*.62)page();else y+=26;
     const top=()=>{y+=26;put(`第${P.kan(i+1)}天`,M,y,font(24,900),RED);put(`${P.kDate(d.date)}，星期${P.WD[P.wday(d.date)]}`,M+92,y,font(14,700));put([...new Set(d.ids.map(k=>S[k].area))].join('、'),RT,y,font(10.5,400,1),DIM,'right');y+=12;line(y);y+=4;};
     if(!d.ids.length&&!s.move)return keep(()=>{top();y+=22;put(d.to-d.from<90?(i?'一早就要去機場，不排景點。':'到的時間晚，先進飯店休息。'):'這天留白，可以自由活動。',M,y,font(12.5,600),DIM);});
     keep(top,170);if(wn.hotel)para(wn.hotel,M,RT-M,font(10.5,500,1),17,'#a3220d');
     s.items.forEach((k,j)=>keep(()=>{
       if(k.k==='move'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);put(`${P.BY[k.by]}約 ${k.e-k.s} 分${k.km>=1?`，${k.km<10?k.km.toFixed(1):Math.round(k.km)} 公里`:''}${k.to==='hotel'?'，'+P.goal(d):''}`,X,y-5,font(10.5,400,1),DIM);act('看路線',y-5,route(nm(k.from),nm(k.to),k.by));return;}
-      if(k.k!=='stop'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);const near=k.n==='午餐'||k.n==='晚餐'?s.items.slice(0,j).reverse().concat(s.items.slice(j)).find(x=>x.k==='stop'):null;put(`${k.n}，${k.e-k.s} 分`,X,y-5,font(10.5,500,1));if(near)para('附近可以吃'+EE.Eats.near(near.id,d.date).map(x=>x.n).join('、'),X,XW-60,font(10,400,1),15,DIM);eat(k.n);return;}
+      if(k.k!=='stop'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);const near=k.n==='午餐'||k.n==='晚餐'?s.items.slice(0,j).reverse().concat(s.items.slice(j)).find(x=>x.k==='stop'):null;put(`${k.n}，${k.e-k.s} 分`,X,y-5,font(10.5,500,1));if(near&&!k.shop)para('附近可以吃'+EE.Eats.near(near.id,d.date).map(x=>x.n).join('、'),X,XW-60,font(10,400,1),15,DIM);eat(k.n);return;}
       const p=S[k.id],op=P.openOn(p,d.date),n=d.ids.indexOf(k.id)+1;y+=5;line(y,HAIR);y+=21;put(P.hm(k.s),M,y,font(12.5,700));put(p.n,X,y,font(15.5,900));put(P.kan(n),RT,y,font(14,900),RED,'right');act('地圖',y,gmap(p.jp),RT-28);
       y+=3;para(`${p.jp}，${P.hm(k.s)}–${P.hm(k.e)}，${op.open?`開放 ${P.hm(op.o)}–${op.c>=1440?'24:00':P.hm(op.c)}`:op.why}${k.eat?`，${k.eat}在這裡吃`:''}`,X,XW,font(10.5,400,1),16,DIM);
       para(p.tip,X,XW,font(11,500,1),17);if(k.eat)eat(k.eat);if(wn[k.id])para('注意：'+wn[k.id],X,XW,font(10.5,700,1),16,'#a3220d');y+=6;line(y,HAIR);y+=3;
     }));
-    if(F['晚餐']&&!SH.slots(s.items).some(x=>x[0]==='晚餐'))keep(()=>{y+=19;put('晚上',M,y-5,font(10.5,600),DIM);put('晚餐，在飯店附近',X,y-5,font(10.5,500,1));eat('晚餐');});
+    if(F['晚餐']&&!SH.slots(s.items).some(x=>x[0]==='晚餐'))keep(()=>{y+=19;put('晚上',M,y-5,font(10.5,600),DIM);const m=SH.night(t,i,s);put(m?`晚餐，從飯店${P.BY[m.by]}約 ${m.min} 分`:'晚餐，在飯店附近',X,y-5,font(10.5,500,1));eat('晚餐');});
     if(F.rest.length)keep(()=>{y+=6;para('還想吃：'+F.rest.map(x=>x.n).join('、'),X,XW,font(11,500,1),17);});
   });
   /* ---------- 吃與買 ---------- */
