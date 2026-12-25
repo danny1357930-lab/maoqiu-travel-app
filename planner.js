@@ -140,7 +140,7 @@ function dayWin(r,i){
 }
 const stayOf=(s,r)=>{const k=r.pace===1?1.2:r.pace===3?.85:1;return s.stay>=300?s.stay:Math.round(s.stay*k*(r.baby?1.1:1)/5)*5;};
 const DAWDLE=30; // 晚回飯店的寬限
-/* food：選好的店 {午餐:{lat,lon}, 晚餐:{…}}，會把繞去吃飯的車程算進去；沒給就是在旁邊隨便吃 */
+/* food：選好的店 {午餐:{lat,lon}, 晚餐:{…}, 點心:{…, after:逛完哪個景點去吃}}，會把繞去吃飯的車程算進去；沒給就是在旁邊隨便吃 */
 function simulate(ids,day,r,food={}){
   const items=[],warn=[],h=day.b||hotel(r);let t=day.from,at=day.a||h,lunch=t>=810,dinner=t>=1170,rest=!r.baby||t>=780;const push=(k,min,o)=>{items.push(Object.assign({k,s:t,e:t+min},o));t+=min;};
   const early=()=>{if(items.length&&items[0].s<330)warn.push({id:'hotel',m:`回程班機太早，${hm(items[0].s)} 就要出發`});};
@@ -151,7 +151,7 @@ function simulate(ids,day,r,food={}){
   const eat=(m,next)=>{ // det：為了這間店多花的車程
     const p=food[m];if(!p)return push('meal',60,{n:m});
     const go=kmOf(at,p)<.12?null:travel(at,p,r),det=Math.max(0,(go?go.min:0)+(kmOf(p,next)<.12?0:travel(p,next,r).min)-(kmOf(at,next)<.12?0:travel(at,next,r).min));
-    if(go)push('move',go.min,{by:go.by,km:go.km,from:at.id||'start',to:'eat:'+m});if(m==='午餐'&&t<650)push('wait',660-t,{n:'午餐前，附近走走'});push('meal',60,{n:m,shop:true,det});at={id:'eat:'+m,lat:p.lat,lon:p.lon};
+    if(go)push('move',go.min,{by:go.by,km:go.km,from:at.id||'start',to:'eat:'+m});if(m==='午餐'&&t<650)push('wait',660-t,{n:'午餐前，附近走走'});push('meal',m==='點心'?30:60,{n:m,shop:true,det});at={id:'eat:'+m,lat:p.lat,lon:p.lon};
   };
   const meal=(stay,next)=>{
     if(!lunch&&t>=(stay>85?645:675)){eat('午餐',next);lunch=true;}
@@ -171,6 +171,7 @@ function simulate(ids,day,r,food={}){
     if(!allday&&!lunch&&s.stay>=150&&t-use<=750&&t>=750&&!food['午餐']){lunch=true;items[items.length-1].eat='午餐';} // 停留久的大型園區，在裡面吃
     if(allday){lunch=rest=true;dinner=!food['晚餐'];}
     else if(s.tags.includes('food')&&/market|food/.test(s.type)){const it=items[items.length-1];if(!lunch&&t>=690){if(!food['午餐']){lunch=true;it.eat='午餐';}}else if(!dinner&&t>=1080&&!food['晚餐']){dinner=true;it.eat='晚餐';}}
+    if(food['點心']&&food['點心'].after===id){const n=ids[ids.indexOf(id)+1];eat('點心',n?D.SPOTS[n]:h);}
   }
   const home=travel(at,h,r).min;if(!lunch&&t>=(food['午餐']?540:690)&&t<930&&(food['午餐']||t+home>=780)&&t+60+home<=day.to+DAWDLE){eat('午餐',h);lunch=true;}
   if(!rest&&t>=(day.b&&home>=60?780:870)&&t<1050){push('rest',30,{n:'寶寶休息、換尿布'});rest=true;}

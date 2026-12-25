@@ -98,15 +98,17 @@ tohoku:[G('萩之月','萩の月','軟綿蛋糕包卡士達，仙台第一名','
  G('櫻桃果凍','さくらんぼゼリー','整顆山形櫻桃，新鮮的不能帶回台灣','山形站',['山形'])]
 };
 const HOME_NOTE='肉類（肉包、火腿、含肉麵包）、新鮮水果、溏心蛋都不能帶回台灣，最高可罰 100 萬元。泡麵大多可以，附火腿腸這類肉品的不行。不確定就在機場問動植物檢疫櫃檯，主動申報不會被罰。';
+/* 算點心的名物，其他都是正餐 */
+const SNACKS=new Set('人形燒 可麗餅 糰子 玉子燒 中華街燒賣 黑玉子 果醬與麵包 溫泉饅頭 章魚燒 肉包 起司蛋糕 抹茶聖代 高湯玉子燒 抹茶甜點 明石燒 霜淇淋 大沼糰子 梅枝餅 地瓜紅豆餅 長崎蛋糕 溫泉蛋 白熊刨冰 知覽茶 飫肥天 沖繩冰淇淋 紅芋點心 芒果 雪鹽霜淇淋 毛豆泥麻糬 笹魚板 蘋果派 玉蒟蒻 咖哩麵包 五平餅 赤福 醬油糰子 飛驒牛握壽司 金箔霜淇淋 烤餡餅 高岡可樂餅 水果聖代 醬油霜淇淋 少爺糰子 炸楓葉饅頭 鳴門金時 烤麻糬串 炸番薯條 冰淇淋球 和菓子 紅豆湯圓 梨子霜淇淋'.split(' '));
 const Eats=(()=>{
 const D=typeof SPOTS!=='undefined'?{SPOTS}:require('./data.js'),P=typeof Planner!=='undefined'?Planner:require('./planner.js'),inM=(x,d)=>!x.m||!d||x.m.includes(+d.slice(5,7));
 /* 某個景點附近吃什麼：先列當地名物，沒有才用整個地區的 */
-const near=(id,d)=>{const s=D.SPOTS[id],L=(EATS[s.region][s.area]||[]).filter(x=>inM(x,d));return L.length?L.map(x=>Object.assign({area:s.area},x)):EATS[s.region]['*'].filter(x=>inM(x,d)).map(x=>Object.assign({area:s.area},x));};
-const day=(ids,d)=>{const seen=new Set(),L=[];for(const id of ids)for(const x of near(id,d))if(!seen.has(x.n)){seen.add(x.n);L.push(x);}return L;};
+const near=(id,d,k)=>{const s=D.SPOTS[id],ok=x=>inM(x,d)&&(!k||(k==='s')===SNACKS.has(x.n)),L=(EATS[s.region][s.area]||[]).filter(ok);if(k==='s'&&!L.length)return[];return L.length?L.map(x=>Object.assign({area:s.area},x)):EATS[s.region]['*'].filter(ok).map(x=>Object.assign({area:s.area},x));};
+const day=(ids,d,k)=>{const seen=new Set(),L=[];for(const id of ids)for(const x of near(id,d,k))if(!seen.has(x.n)){seen.add(x.n);L.push(x);}return L;};
 /* 伴手禮建議哪天買：會經過的最後一天，少提一點；day=-1 是回程在車站或機場買 */
 const gifts=t=>{const r=P.norm(t.req),end=P.airOf(r.back?r.from:r.to).rg;return P.regs(r).flatMap(k=>GIFTS[k].map(g=>[k,g])).map(([rg,g])=>{let k=-1;t.days.forEach((d,i)=>{if(d.ids.some(x=>g.at.includes(D.SPOTS[x].area)))k=i;});if(g.cold&&g.hub&&rg===end)k=-1;return{g,day:k,rg};}).filter(x=>x.day>=0||x.g.hub&&x.rg===end).sort((a,b)=>(a.day<0?99:a.day)-(b.day<0?99:b.day));};
 const tags=g=>[g.cold&&'要冷藏',g.soon&&'放不久',g.tw==='ask'&&'帶回台灣前先問檢疫'].filter(Boolean);
-function toText(t){const L=['','【吃什麼】'];for(const d of t.days)if(d.ids.length)L.push(`第 ${d.i+1} 天：${day(d.ids,d.date).map(x=>x.n).join('、')}`);L.push('','【帶什麼回家】');for(const x of gifts(t))L.push(`・${x.g.n}（${x.g.jp}）${x.day<0?'回程買':`第 ${x.day+1} 天買`}，${x.g.buy}${tags(x.g).length?`，${tags(x.g).join('、')}`:''}`);L.push('',HOME_NOTE);return L.join('\n');}
+function toText(t){const L=['','【吃什麼】'];for(const d of t.days)if(d.ids.length){const s=day(d.ids,d.date,'s').map(x=>x.n).join('、');L.push(`第 ${d.i+1} 天：${day(d.ids,d.date,'m').map(x=>x.n).join('、')}${s?`；點心：${s}`:''}`);}L.push('','【帶什麼回家】');for(const x of gifts(t))L.push(`・${x.g.n}（${x.g.jp}）${x.day<0?'回程買':`第 ${x.day+1} 天買`}，${x.g.buy}${tags(x.g).length?`，${tags(x.g).join('、')}`:''}`);L.push('',HOME_NOTE);return L.join('\n');}
 return{near,day,gifts,tags,toText};
 })();
-if(typeof module!=='undefined')module.exports={EATS,GIFTS,HOME_NOTE,Eats};
+if(typeof module!=='undefined')module.exports={EATS,SNACKS,GIFTS,HOME_NOTE,Eats};

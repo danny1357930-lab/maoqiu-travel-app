@@ -25,7 +25,7 @@ const cell=v=>{let s=String(v??'').replace(/\s+/g,' ').trim();if(/^[=+\-@]/.test
 function csv(t){
   const r=P.norm(t.req),R=[['名稱','天','時間','緯度','經度','日文名','說明']],row=(...a)=>R.push(a);
   const inn=new Set();for(const z of P.stays(r)){const n=(t.book&&t.book[z.k])||z.jp||z.n;if(!inn.has(n)){inn.add(n);row(`住宿 ${z.n}`,`第${P.kan(z.day+1)}天`,'',z.lat,z.lon,n,`住 ${z.nights} 晚。位置標在車站附近`);}}
-  t.days.forEach((d,i)=>{const s=SH.sim(t,i),F=s.F;let n=0;for(const k of s.items)if(k.k==='stop'){const p=S[k.id];n++;const eat=['午餐','晚餐'].filter(m=>F[m]&&(k.eat===m||SH.slots(s.items).some(x=>x[0]===m&&x[1]===k.id))).map(m=>`${m}：${F[m].n}`);row(`${i+1}-${n} ${p.n}`,`第${P.kan(i+1)}天`,`${P.dLabel(d.date)} ${P.hm(k.s)}–${P.hm(k.e)}`,p.lat,p.lon,p.jp,[p.tip,...eat].join('。'));}});
+  t.days.forEach((d,i)=>{const s=SH.sim(t,i),F=s.F;let n=0;for(const k of s.items)if(k.k==='stop'){const p=S[k.id];n++;const eat=['午餐','晚餐','點心'].filter(m=>F[m]&&(k.eat===m||SH.slots(s.items).some(x=>x[0]===m&&x[1]===k.id))).map(m=>`${m}：${F[m].n}`);row(`${i+1}-${n} ${p.n}`,`第${P.kan(i+1)}天`,`${P.dLabel(d.date)} ${P.hm(k.s)}–${P.hm(k.e)}`,p.lat,p.lon,p.jp,[p.tip,...eat].join('。'));}});
   return R.map(a=>a.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 const file=t=>`旅日帖_${P.name(P.norm(t.req))}_${t.req.start}_地圖.csv`;

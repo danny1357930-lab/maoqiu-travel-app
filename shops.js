@@ -585,7 +585,10 @@ const Shops=(()=>{
 /* 已選的店在內建清單裡的分數，沒有就是空字串 */
 const star=x=>{const y=x.r?x:SHOPS.find(k=>url(k)===x.u);return y&&y.r?`★${y.r.toFixed(2)}`:'';},page=x=>x.t?`https://tabelog.com/${x.t}/dtlrvwlst/`:'',talk=x=>TALK[x.t]||null;
 const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,P=N?require('./planner.js'):Planner,PL=N?require('./places.js').Places:Places,area=id=>S[id]?S[id].region+S[id].area:'';
-const near=id=>SHOPS.filter(x=>area(x.s)===area(id)).sort((a,b)=>(b.r||0)-(a.r||0)),of=ids=>{const A=new Set(ids.map(area));return SHOPS.filter(x=>A.has(area(x.s))).sort((a,b)=>(b.r||0)-(a.r||0));};
+/* m 正餐、s 點心、b 都有；自己加的店當正餐 */
+const BOTH=/三明治|早午餐|早餐|麵包和咖啡|現夾的大麵包|漢堡和咖啡|茶蕎麥麵|豆皮飯糰/,MAIN=/煎餅|小籠包|奶昔|水果三明治|漢堡和三明治/,SWEET=/銅鑼燒|大學芋|聖代|鯛魚燒|刨冰|甜點|萩餅|可麗餅|葛切|蕨餅|和菓子|甜甜圈|麻糬|蛋糕|冰淇淋|咖啡|抹茶|糰子|餅|霜淇淋|布丁|果汁|點心|紅豆|紅芋|麵包|鬆餅|泡芙|大福|湯圓|章魚燒/;
+const kind=x=>{const y=x.jp?x:SHOPS.find(k=>url(k)===x.u);if(!y||!y.a)return'm';const a=y.a;return/水果三明治/.test(a)?'s':MAIN.test(a)?'m':BOTH.test(a)?'b':SWEET.test(a)?'s':'m';},is=(x,k)=>!k||kind(x)===k||kind(x)==='b';
+const near=(id,k)=>SHOPS.filter(x=>area(x.s)===area(id)&&is(x,k)).sort((a,b)=>(b.r||0)-(a.r||0)),of=ids=>{const A=new Set(ids.map(area));return SHOPS.filter(x=>A.has(area(x.s))).sort((a,b)=>(b.r||0)-(a.r||0));};
 const url=x=>x.u||PL.find(x.jp||x.n),foods=t=>(t.places||[]).filter(x=>x.k==='food'),has=(t,x)=>foods(t).some(y=>y.u===url(x));
 const rec=(x,o)=>Object.assign({n:x.n,k:'food',a:x.a||'',u:url(x)},x.s&&{s:x.s},o);
 /* 指定第幾天的哪一餐，同一餐只留一間 */
@@ -594,23 +597,28 @@ const toggle=(t,x)=>has(t,x)?PL.drop(t,url(x)):PL.merge(t,[rec(x)]),move=(t,u,d)
 /* 這間店算在哪一天：有指定就照指定，否則找會經過的那天 */
 function dayOf(t,x){if(Number.isInteger(x.d))return t.days[x.d]?x.d:-1;if(!S[x.s])return-1;const i=t.days.findIndex(d=>d.ids.includes(x.s));return i>=0?i:t.days.findIndex(d=>d.ids.some(k=>area(k)===area(x.s)));}
 /* 時間表上每一餐旁邊是哪個景點 */
-function slots(items){const L=[];items.forEach((k,j)=>{if(k.k==='stop'&&k.eat)L.push([k.eat,k.id]);else if(k.n==='午餐'||k.n==='晚餐'){const o=items.slice(0,j).reverse().concat(items.slice(j)).find(x=>x.k==='stop');L.push([k.n,o?o.id:'']);}});return L;}
-/* 一天要吃的店：{午餐, 晚餐, rest 其他想吃的} */
+function slots(items){const L=[];items.forEach((k,j)=>{if(k.k==='stop'&&k.eat)L.push([k.eat,k.id]);else if(k.n==='午餐'||k.n==='晚餐'||k.n==='點心'){const o=items.slice(0,j).reverse().concat(items.slice(j)).find(x=>x.k==='stop');L.push([k.n,o?o.id:'']);}});return L;}
+/* 一天要吃的店：{午餐, 晚餐, 點心, rest 其他想吃的} */
 function day(t,i,sim){
   if(sim&&sim.F)return sim.F;const d=t.days[i],L=foods(t).filter(x=>dayOf(t,x)===i),R={rest:[]};if(!L.length)return R;const Z=slots((sim||P.simulate(d.ids,d,P.norm(t.req))).items),take=(m,f)=>{if(R[m])return;const j=L.findIndex(f);if(j>=0)R[m]=L.splice(j,1)[0];};
-  for(const m of['午餐','晚餐'])take(m,x=>x.m===m);for(const[m,id]of Z)take(m,x=>!x.m&&x.s&&area(x.s)===area(id));for(const[m]of Z)take(m,x=>!x.m&&!x.s);R.rest=L;return R;
+  for(const m of['午餐','晚餐','點心'])take(m,x=>x.m===m);take('點心',x=>!x.m&&kind(x)==='s');for(const[m,id]of Z)take(m,x=>!x.m&&kind(x)!=='s'&&x.s&&area(x.s)===area(id));for(const[m]of Z)take(m,x=>!x.m&&!x.s);R.rest=L;return R;
 }
 /* 一天的時間表，連選好的店的車程一起算。F＝那天吃哪幾間 */
 function sim(t,i,ids){
   const d=t.days[i],r=P.norm(t.req),I=ids||d.ids,F=day(t,i,P.simulate(I,d,r)),food={};for(const m of['午餐','晚餐']){const p=F[m]&&where(F[m]);if(p)food[m]=p;}
-  return Object.assign(P.simulate(I,d,r,food),{F,food});
+  const s=P.simulate(I,d,r,food),x=F['點心'],p=x&&where(x);if(!p)return Object.assign(s,{F,food});
+  /* 點心：每個景點逛完都試一次，挑繞最少路、不太早、離正餐 40 分鐘以上的 */
+  let b=null;for(const id of I){const f=Object.assign({},food,{'點心':Object.assign({after:id},p)}),q=P.simulate(I,d,r,f),k=q.items.find(y=>y.n==='點心');if(!k)continue;
+    const close=q.items.some(y=>(y.n==='午餐'||y.n==='晚餐'||y.eat)&&y.s<k.e+40&&y.e>k.s-40),v=k.det+(close?60:0)+(k.s<570?200:k.s<810?40:0)+Math.max(0,q.warn.length-s.warn.length)*500;if(!b||v<b.v)b={v,q,f};}
+  if(b&&(x.m==='點心'||b.q.warn.length<=s.warn.length))return Object.assign(b.q,{F,food:b.f});
+  if(x.m!=='點心'){delete F['點心'];F.rest.unshift(x);}return Object.assign(s,{F,food});
 }
 /* 晚上才從住宿出去吃的那間，單程怎麼去；已經排在路上就是 null */
 const night=(t,i,s)=>s.food['晚餐']&&!s.items.some(k=>k.n==='晚餐')?P.travel(t.days[i].b||P.hotel(P.norm(t.req)),s.food['晚餐'],P.norm(t.req)):null;
 /* 選了但那天時間排不進去的餐（例如下午才到、整天在樂園） */
-const miss=(t,i,s)=>['午餐','晚餐'].filter(m=>s.F[m]&&!slots(s.items).some(x=>x[0]===m)&&!(m==='晚餐'&&i<t.days.length-1));
+const miss=(t,i,s)=>['午餐','晚餐','點心'].filter(m=>s.F[m]&&!slots(s.items).some(x=>x[0]===m)&&!(m==='晚餐'&&i<t.days.length-1));
 /* 回飯店後的晚餐：離飯店最近、有店可選的景點 */
-const byHotel=(t,i=0)=>{const h=(t.days[i]||{}).b||P.hotel(P.norm(t.req)),L=[...new Set(SHOPS.map(x=>x.s))].sort((a,b)=>P.kmOf(S[a],h)-P.kmOf(S[b],h));return P.kmOf(S[L[0]],h)<30?L[0]:'';};
+const byHotel=(t,i=0)=>{const h=(t.days[i]||{}).b||P.hotel(P.norm(t.req)),L=[...new Set(SHOPS.filter(x=>kind(x)!=='s').map(x=>x.s))].sort((a,b)=>P.kmOf(S[a],h)-P.kmOf(S[b],h));return P.kmOf(S[L[0]],h)<30?L[0]:'';};
 /* 查地圖用的日文店名 */
 const jp=x=>{const y=SHOPS.find(k=>url(k)===x.u);return y?y.jp:x.n;};
 /* 店的位置：內建座標、Google 地圖連結裡的座標，都沒有就放在旁邊的景點（ok:0＝大約） */
@@ -624,14 +632,14 @@ function trail(t,i,sm){
   for(const k of s.items){
     if(k.k==='move'){by=k.by==='rail'?'train':k.by;if(m0==null)m0=k.s;m1=k.e;}
     else if(k.k==='stop'){const p=S[k.id];go(k.s);R.stops.push({id:k.id,n:p.n,eat:'',no:++no,sq:no,lat:p.lat,lon:p.lon,ok:1});}
-    else if(k.shop){go(k.s);used.add(k.n);R.stops.push(Object.assign(rec(F[k.n],s.food[k.n],k.n),{sq:no+(k.n==='午餐'?.4:.6)}));}
+    else if(k.shop){go(k.s);used.add(k.n);R.stops.push(Object.assign(rec(F[k.n],s.food[k.n],k.n),{sq:no+(k.n==='午餐'?.4:k.n==='點心'?.5:.6)}));}
   }
   if(R.stops.length||A.s!==B.s)go(s.end);
-  for(const m of['午餐','晚餐'])if(F[m]&&!used.has(m)&&s.food[m])R.rest.push(rec(F[m],s.food[m],m));
+  for(const m of['午餐','晚餐','點心'])if(F[m]&&!used.has(m)&&s.food[m])R.rest.push(rec(F[m],s.food[m],m));
   for(const x of F.rest){const p=where(x);if(p)R.rest.push(rec(x,p,'想吃'));}
   return R;
 }
 const pins=t=>t.days.flatMap((d,i)=>{const T=trail(t,i);return[...T.stops,...T.rest].filter(x=>x.eat).map(x=>Object.assign({},x,{eat:1,day:i,meal:x.eat}));});
-return{star,page,talk,near,of,has,url,pick,toggle,move,dayOf,slots,day,foods,byHotel,pins,where,trail,sim,night,miss,jp};
+return{kind,star,page,talk,near,of,has,url,pick,toggle,move,dayOf,slots,day,foods,byHotel,pins,where,trail,sim,night,miss,jp};
 })();
 if(typeof module!=='undefined')module.exports={SHOPS,SHOPAT,TALK,Shops};
