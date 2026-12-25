@@ -1,5 +1,5 @@
 /* 離線和自動更新。每次建置版本號都不同，瀏覽器就會抓新版；整套檔案下載齊了才換，不會新舊混用。 */
-const V='v608015119921',FILES=["./","app.js","cover.js","data.js","eats.js","flights.js","geo.js","gmap.js","hotels.js","icon-180.png","icon-192.png","icon-512.png","icon.svg","lib/three.min.js","manifest.webmanifest","models.js","overview.js","pets.js","places.js","planner.js","report.js","sandbox.js","shops.js","streets.js","talk.js","ui.js"],FONT='fonts-1',MAP='map-1';
+const V='v742c16079aad',FILES=["./","app.js","cover.js","data.js","eats.js","flights.js","geo.js","gmap.js","hotels.js","icon-180.png","icon-192.png","icon-512.png","icon.svg","lib/three.min.js","manifest.webmanifest","models.js","overview.js","pets.js","places.js","planner.js","report.js","sandbox.js","shops.js","streets.js","talk.js","ui.js"],FONT='fonts-1',MAP='map-1';
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==FONT&&x!==MAP).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
