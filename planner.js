@@ -33,9 +33,9 @@ const airOf=k=>{const a=D.AIRS[C[k].air];return{k:'',s:'air_'+C[k].air,rg:C[k].r
 /* 依序住哪裡。頭尾一定住，其他晚數分給最值得停的城市；同一個城市住越多晚，再加一晚的價值越低 */
 function stays(r){
   if(!multi(r)){const p=spot(r.from,r.base);return[Object.assign(p,{k:'hotel',n:D.REGIONS[p.rg].base[p.b][0],day:0,nights:Math.max(1,r.days-1)})];}
-  let N=r.days-1;if(!N)return[];const i=CHAIN.indexOf(r.from),j=CHAIN.indexOf(r.to),L=(i<j?CHAIN.slice(i,j+1):CHAIN.slice(j,i+1).reverse()).filter(k=>!(r.skip||[]).includes(k)),n={};
+  let N=r.days-1;if(!N)return[];const i=CHAIN.indexOf(r.from),j=CHAIN.indexOf(r.to),L=(i<j?CHAIN.slice(i,j+1):CHAIN.slice(j,i+1).reverse()).filter(k=>!(r.skip||[]).includes(k)&&!(C[k].side&&k!==r.from&&k!==r.to&&!(C[k].side===2&&[C[r.from].r,C[r.to].r].includes(C[k].r)))),n={};
   const last=r.back&&N>=3&&travel(spot(r.to),airOf(r.from),r).min>150;if(last)N--; // 路遠就提早一晚回到出發的城市
-  const P=k=>spot(k),max=kmOf(P(r.from),P(r.to))*1.6+60,fits=c=>{const q=L.filter(k=>n[k]||k===c||k===r.from||k===r.to).map(P);return q.slice(1).reduce((s,b,i)=>s+kmOf(q[i],b),0)<=max;}; // 多停這個城市會不會繞太遠
+  const P=k=>spot(k),max=kmOf(P(r.from),P(r.to))*1.6+60,fits=c=>{const q=L.filter(k=>n[k]||k===c||k===r.from||k===r.to).map(P);const i=q.findIndex(p=>p.s===c);return q.slice(1).reduce((s,b,i)=>s+kmOf(q[i],b),0)<=max&&(i<1||i>q.length-2||kmOf(q[i-1],q[i])+kmOf(q[i],q[i+1])<=kmOf(q[i-1],q[i+1])*1.6+60);}; // 多停這個城市會不會繞太遠
   n[r.to]=1;if(N>1)n[r.from]=1;for(let k=N-Object.keys(n).length;k>0;k--){let up=null;for(const c of L){if(!n[c]&&!fits(c))continue;const v=n[c]?C[c].w*([,.5,.3,.2,.12,.08][n[c]]||.04):C[c].w-1-([C[r.from].r,C[r.to].r].includes(C[c].r)?0:2);if(!up||v>up.v)up={c,v};}n[up.c]=(n[up.c]||0)+1;}
   let day=0;const out=L.filter(c=>n[c]).map(c=>{const o=Object.assign(spot(c),{k:'hotel_'+c,day,nights:n[c]});day+=n[c];return o;});if(last)out.push(Object.assign(spot(r.from),{k:`hotel_${r.from}2`,day,nights:1}));return out;
 }
@@ -105,23 +105,27 @@ const pair=(a,b,f,g)=>f(a)&&g(b)||f(b)&&g(a);
 /* 要繞過海灣的：札幌到函館、長崎到熊本和鹿兒島 */
 const bend=(a,b,car)=>pair(a,b,p=>p.lat>41.55&&p.lat<42.2,p=>p.lat>42.5)?(car?1.55:1.35):pair(a,b,p=>p.lon<130.3&&p.lat>32.5&&p.lat<33.15,p=>p.lon>130.45&&p.lat<33)?1.9:pair(a,b,p=>p.lat>36.3&&p.lon<137.1&&p.lon>136,p=>p.lat<35.5&&p.lat>34.6&&p.lon>136.6&&p.lon<137.8)?(car?1.25:1.5):1; // 金澤和名古屋之間隔著白山
 const hida=p=>p.lat>35.75&&p.lat<36.45&&p.lon>136.85&&p.lon<137.7;
-const isle=p=>p.lat>41.55?1:p.lat<27.5?2:0;
+const isle=p=>p.lat>41.55?1:p.lat<27.5?p.lon<124.7?4:p.lon<126?3:2:0; // 3 宮古、4 石垣，和沖繩本島之間要搭飛機
+/* 沒有新幹線的地方：山陰、南紀、宮崎、松本 */
+const noBullet=p=>p.lat>35.2&&p.lon>131.8&&p.lon<134.6||p.lat<34.1&&p.lon>135&&p.lon<136.3||p.lon>131.1&&p.lon<131.95&&p.lat<32.9&&p.lat>31||p.lat>36&&p.lat<36.6&&p.lon>137.7&&p.lon<138.2;
 function travel(a,b,r){
   const far=multi(r),bd=bend(a,b,r.mode==='car'),km=kmOf(a,b)*bd,up5=m=>Math.ceil((m+(r.baby||r.elder?10:0))/5)*5;
   if((a.isl||'')!==(b.isl||'')){ // 島上：先到最近的港口再搭船
     const[s,o]=a.isl?[a,b]:[b,a],q=s.pt.map(p=>({lat:p[0],lon:p[1]})).map(p=>[p,travel(o.isl?{lat:o.pt[0][0],lon:o.pt[0][1]}:o,p,r)]).sort((x,y)=>x[1].min-y[1].min)[0];
     return{by:'ship',km:q[1].km+kmOf(q[0],s),min:up5(q[1].min+s.sea+(o.isl?o.sea:0)-(r.baby||r.elder?10:0))};}
-  if(sk(a)!==sk(b)){const[s,o]=sk(a)?[a,b]:[b,a];
+  if(sk(a)!==sk(b)&&!pair(a,b,p=>sk(p)&&p.lon>134.25,p=>!sk(p)&&p.lon>134.85&&p.lon<137)){ // 德島到關西直接走淡路島
+    const[s,o]=sk(a)?[a,b]:[b,a];
     if(s.lon<133.2&&o.lon>131.9&&o.lon<133&&o.lat>34)return{by:'ship',km,min:up5(r.mode==='car'?200:120)}; // 松山到廣島
     if(s.lon<133.2&&o.lon<131.9||far&&km>450)return{by:'fly',km,min:up5(180+km/750*60)};
     const x=travel(HUB,o,r),y=travel(HUB4,s,r);return{by:x.by==='rail'||y.by==='rail'?'rail':r.mode,km:x.km+y.km,min:x.min+y.min-(r.baby||r.elder?10:0)};} // 走瀨戶大橋
   if(far&&km<450&&pair(a,b,p=>p.lat>41.55&&p.lat<42.2,p=>p.lat<=41.55&&p.lat>27.5))return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+75)}; // 青函隧道
   if(far&&isle(a)!==isle(b))return{by:'fly',km,min:up5(180+km/750*60)}; // 北海道、沖繩和本州之間搭飛機，含去機場和報到
-  if(far&&r.mode!=='car'&&km>130&&!(isle(a)===1||sk(a)))return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+(bd>1?75:40))}; // 遠的搭新幹線
+  const sl=noBullet(a)||noBullet(b);if(far&&sl&&km>330)return{by:'fly',km,min:up5(180+km/750*60)};
+  if(far&&r.mode!=='car'&&km>(pair(a,b,p=>p.lat>36.2&&p.lat<36.5&&p.lon>138.4&&p.lon<138.8,()=>true)?100:130)&&!sl&&!(isle(a)===1||sk(a)&&sk(b)))return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+(bd>1?75:40))}; // 遠的搭新幹線
   const road=km*(far?1.22:1.3),slow=r.baby||r.elder,up=m=>Math.max(5,Math.ceil(m/5)*5);
   if(road<1.25)return{by:'walk',km:road,min:up(road/4.4*60*(slow?1.3:1))};
   let m=0,k=road;for(const[len,v]of far&&r.mode==='car'?[[5,24],[13,42],[40,60],[1e9,90]]:r.mode==='car'?[[5,24],[13,42],[1e9,68]]:[[10,27],[20,45],[1e9,72]]){const u=Math.min(k,len);m+=u/v*60;k-=u;if(k<=0)break;}
-  if(a.mt||b.mt)m*=1.2;else if(km>45&&(hida(a)||hida(b)))m*=1.25; // 山路
+  if(a.mt||b.mt)m*=1.2;else if(km>45&&(hida(a)||hida(b)))m*=1.25;else if(km>45&&sk(a)&&sk(b)&&pair(a,b,p=>p.lat<33.7&&p.lon>133.3,()=>true))m*=1.25; // 山路
   return{by:r.mode,km:road,min:up(m+(r.mode==='car'?8:12)+(slow?6:0))};
 }
 /* ---------- 單日 ---------- */

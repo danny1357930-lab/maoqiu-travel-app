@@ -52,9 +52,14 @@ setouchi(){let s=cloud(286,64,46)+P('M112 150Q150 112 190 132T262 126T330 118T40
   const T=(d,w)=>P(d,'none',`stroke="${R}" stroke-width="${w}"`);
   s+=T('M204 116Q207 180 200 244M268 116Q265 180 272 244',9)+T('M186 168V242M222 176V242M250 176V242M286 168V242',5)+T('M182 184H226M246 184H290M182 214H226M246 214H290',4)+T('M178 134H294',7);
   s+=P('M156 96Q236 116 316 96L322 106Q236 128 150 106z',R,'stroke="none"')+P('M152 90Q236 111 320 90L324 97Q236 118 148 97z',W)+box(228,110,16,20)+P('M222 244h-44M294 244h-44M214 252h-34');
-  s+=P('M322 200h34l-7 10h-21zM338 200v-26q14 10 12 23h-12',W);return s;}
+  s+=P('M322 200h34l-7 10h-21zM338 200v-26q14 10 12 23h-12',W);return s;},
+sanin(){let s=sun(286,86,30)+cloud(150,96,40)+P('M-300 150H700V600H-300z',W);for(const[x,y,w]of[[132,162,44],[212,158,40],[312,164,44]])s+=P(`M${x} ${y}q${w/8} -5 ${w/4} 0t${w/4} 0t${w/4} 0t${w/4} 0`);
+  s+=P('M-300 206Q40 190 130 180Q230 166 288 150Q330 172 400 178H700V600H-300z',W)+P('M288 150Q270 186 306 206Q340 226 400 230M288 150Q262 178 210 192Q150 206 60 214');
+  for(let i=0;i<7;i++)s+=P(`M${120+i*6} ${226+i*9}q${22+i*2} -9 ${44+i*3} 0t${44+i*3} 0t${44+i*3} 0`);
+  s+='<g transform="translate(196 208)">'+P('M0 0V-26q-6-4-4-14q2-14 14-15q8 0 11 9q2 6 6 6t6-6q3-9 11-9q11 2 14 16q5 0 8-9l5-21q2-7 8-7l12 2q5 3 1 7l-10 2q-2 15-6 26q-4 11-15 13V0h-5V-24H18V0h-5V-25H5V0z',W)+P('M9-54q-3 12 0 22h20q4-10 2-24q-4-2-8 6q-6-10-14-4z',R,'stroke="none"')+P('M-4-38q-5 5-4 14')+'</g>';
+  s+=P('M150 246q3-5 6 0M166 240q3-5 6 0M180 233q3-5 6 0');return s;}
 };
-const CROP={fukuoka:'138 30 206 224',okinawa:'160 60 168 210',tohoku:'150 50 176 220',chubu:'148 62 172 210',setouchi:'146 74 180 200'},GROUND={hokkaido:1,okinawa:1,tohoku:1,chubu:1,setouchi:1},scene=(k,thumb)=>`<svg class="art" viewBox="${thumb?CROP[k]||'168 28 168 228':'0 0 360 290'}" preserveAspectRatio="${thumb?'xMidYMid slice':'xMaxYMax meet'}" aria-hidden="true" stroke="${INK}" stroke-width="${thumb?2.6:1.2}" stroke-linejoin="round" stroke-linecap="round">${ART[k]()}${GROUND[k]?'':P('M-200 250H600')}</svg>`;
+const CROP={fukuoka:'138 30 206 224',okinawa:'160 60 168 210',tohoku:'150 50 176 220',chubu:'148 62 172 210',setouchi:'146 74 180 200',sanin:'150 50 180 210'},GROUND={hokkaido:1,okinawa:1,tohoku:1,chubu:1,setouchi:1,sanin:1},scene=(k,thumb)=>`<svg class="art" viewBox="${thumb?CROP[k]||'168 28 168 228':'0 0 360 290'}" preserveAspectRatio="${thumb?'xMidYMid slice':'xMaxYMax meet'}" aria-hidden="true" stroke="${INK}" stroke-width="${thumb?2.6:1.2}" stroke-linejoin="round" stroke-linecap="round">${ART[k]()}${GROUND[k]?'':P('M-200 250H600')}</svg>`;
 /* 小圖示，24×24 */
 const IC={
 kid:'<circle cx="12" cy="13" r="7"/><circle cx="6" cy="6.500" r="2.500"/><circle cx="18" cy="6.500" r="2.500"/><path d="M9.500 12v.1M14.500 12v.1M10 15.500q2 1.700 4 0"/>',
