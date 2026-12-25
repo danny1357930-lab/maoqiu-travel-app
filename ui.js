@@ -27,7 +27,7 @@ const setF=o=>{F=P.norm(Object.assign({},F,o));D.form=F;save();form();};
 const tile=(w,k,on,art,n,sm='')=>`<button class="ti" data-w="${w}" data-k="${k}" aria-pressed="${!!on}">${art}<b>${n}</b>${sm?`<small>${sm}</small>`:''}</button>`,sect=(h,sub,cls,body)=>`<section><h2>${h}${sub?`<small>${sub}</small>`:''}</h2><div class="ts ${cls}">${body}</div></section>`;
 /* 換城市每晚住哪，例：仙台兩晚、盛岡一晚 */
 const stops=r=>'依序住'+P.stays(r).map(s=>`${s.n}${s.nights>1?P.kDays({days:s.nights+1}).split('天')[1].replace('夜','晚'):''}`).join('、')+'。每天順路玩，再到下一站。';
-const snowy=r=>{const G=P.regs(r);return r.mode==='car'&&(G.includes('tohoku')||G.includes('hokkaido'))&&(r.start.slice(5)>='11-10'||r.start.slice(5)<='04-15')?'冬天路面會結冰，租車要確認有雪胎（スタッドレスタイヤ）。'+(G.includes('tohoku')?'八甲田、十和田湖附近的山路大約 11 月中到 4 月下旬會封閉，這段期間不排奧入瀨和十和田湖。':''):'';};
+const snowy=r=>{const G=P.regs(r);return r.mode==='car'&&(G.includes('tohoku')||G.includes('hokkaido')||G.includes('chubu'))&&(r.start.slice(5)>='11-10'||r.start.slice(5)<='04-15')?'冬天路面會結冰，租車要確認有雪胎（スタッドレスタイヤ）。'+(G.includes('tohoku')?'八甲田、十和田湖附近的山路大約 11 月中到 4 月下旬會封閉，這段期間不排奧入瀨和十和田湖。':''):'';};
 /* 直排標題：字多就縮小 */
 const fitT=(s,px)=>[...s].length>4?` style="font-size:${Math.floor(px*4/[...s].length)}px"`:'';
 let side='from';
@@ -95,7 +95,7 @@ function detail(id,date){
   <p class="note">${s.v?`開放資訊 ${CHECKED.replace(/-/g,'/')} 上網查證過，仍可能臨時變動。`:'開放時間是一般資訊，還沒逐一查證，去之前請先確認。'}</p><button class="big c" data-shut>關閉</button>`);
 }
 /* ---------- 行程 ---------- */
-const mapLink=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}&travelmode=${{walk:'walking',car:'driving',transit:'transit',rail:'transit',fly:'transit'}[by]}`;
+const mapLink=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}&travelmode=${{walk:'walking',car:'driving',transit:'transit',rail:'transit',fly:'transit',ship:'transit'}[by]}`;
 /* 圖的部分：規劃和總覽用線條地圖，單日用沙盤 */
 function view(){
   const tr=page==='trip'&&!!D.cur,one=tr&&day>=0;document.body.classList.toggle('none',!tr);

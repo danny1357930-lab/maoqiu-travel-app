@@ -14,7 +14,7 @@ function wrap(c,s,w){
   if(l.trim())L.push(l.trimEnd());return L;
 }
 const gmap=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
-const route=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}&travelmode=${{walk:'walking',car:'driving',transit:'transit',rail:'transit',fly:'transit'}[by]}`;
+const route=(a,b,by)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}&travelmode=${{walk:'walking',car:'driving',transit:'transit',rail:'transit',fly:'transit',ship:'transit'}[by]}`;
 function layout(t,c,o={}){
   const r=P.norm(t.req),go=P.route(r),h=P.hotel(r),bk=HT.clean(t.book),my=PL.clean(t.places),links=[],sims=t.days.map((d,i)=>SH.sim(t,i)),name=P.name(r),mark=[...P.mark(r)],ms=Math.min(62,300/mark.length),all=t.days.flatMap(d=>d.ids);let pg=0,y=0,dry=0;
   const put=(s,x,yy,f,col,al)=>{if(dry)return;c.font=f;c.fillStyle=col||INK;c.textAlign=al||'left';c.fillText(s,x,yy);if(o.chars)o.chars(f,s);};

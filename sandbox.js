@@ -4,10 +4,12 @@
 const PEAKS={ // 緯度, 經度, 半徑公里, 名稱（Fuji 另有造型）
   tokyo:[[35.3606,138.7274,13,'fuji'],[35.233,139.021,6],[35.474,139.163,9],[35.625,139.243,5],[35.48,138.86,6],[35.86,138.94,10],[35.33,139.55,2]],
   kansai:[[34.778,135.264,6],[35.066,135.834,4],[34.678,135.679,4],[35.06,135.634,5],[34.985,135.81,2],[34.692,135.862,2],[35.09,135.72,4],[34.5,135.67,5],[34.9,135.2,5],[34.94,135.55,5]],
-  hokkaido:[[43.022,141.31,2.5],[43.076,141.194,5],[42.827,140.811,9,'fuji'],[43.6635,142.854,12],[43.418,142.686,8],[42.69,141.376,6],[42.543,140.839,3],[42.93,141.15,6],[43.15,140.95,4],[43.05,141.02,6]],
-  fukuoka:[[33.54,130.58,4],[33.436,130.369,6],[33.282,131.390,5],[33.287,131.43,4],[32.884,131.104,11],[33.476,130.926,7],[33.846,130.797,3],[33.62,130.24,2.5],[32.95,130.65,5]],
+  hokkaido:[[43.022,141.31,2.5],[43.076,141.194,5],[42.827,140.811,9,'fuji'],[43.6635,142.854,12],[43.418,142.686,8],[42.69,141.376,6],[42.543,140.839,3],[42.93,141.15,6],[43.15,140.95,4],[43.05,141.02,6],[42.0633,140.6772,7,'fuji'],[41.759,140.704,1.6]],
+  fukuoka:[[33.54,130.58,4],[33.436,130.369,6],[33.282,131.390,5],[33.287,131.43,4],[32.884,131.104,11],[33.476,130.926,7],[33.846,130.797,3],[33.62,130.24,2.5],[32.95,130.65,5],[31.585,130.657,5],[31.934,130.861,9],[31.18,130.528,3,'fuji'],[32.761,130.299,7],[32.98,130.08,6],[31.47,130.4,4]],
   okinawa:[[26.64,127.93,4],[26.45,127.84,3],[26.717,128.219,6],[26.55,127.96,3],[26.19,127.78,1.5]],
-  tohoku:[[39.8527,141.001,8],[40.659,140.877,8],[40.6556,140.3031,7,'fuji'],[39.7611,140.7994,7],[39.5586,141.4886,8],[38.9608,140.7883,8],[38.1438,140.44,8],[38.4088,140.7119,5],[40.92,140.62,3]]
+  tohoku:[[39.8527,141.001,8],[40.659,140.877,8],[40.6556,140.3031,7,'fuji'],[39.7611,140.7994,7],[39.5586,141.4886,8],[38.9608,140.7883,8],[38.1438,140.44,8],[38.4088,140.7119,5],[40.92,140.62,3]],
+  chubu:[[36.155,136.771,10],[36.576,137.62,9],[36.289,137.648,8],[35.893,137.48,9],[36.106,137.554,7],[35.79,137.80,8],[35.02,136.418,6],[35.418,136.406,5],[36.22,137.02,6],[35.95,136.62,8],[34.41,136.78,4],[36.52,136.76,5]],
+  setouchi:[[33.768,133.115,10],[33.854,134.094,10],[34.273,133.845,1.6,'fuji'],[34.28,132.32,2.5],[33.68,132.9,7],[34.52,134.29,3.5],[34.48,132.62,5],[34.55,133.0,6],[34.72,133.6,6],[34.15,133.95,6],[34.52,132.3,6]]
 };
 const Sandbox=(()=>{
 let R,S,cam,cv,box,W=0,H=0,sun,hemi,world=null,cur=null,veh={},pet=null,petK='',T=0,last=0,raf=0,on=true,tagEl,onStep=()=>{},onTime=()=>{},ok=false;
@@ -174,7 +176,7 @@ return{
     cv=canvas;box=canvas.parentElement;tagEl=tagBox;try{R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){return false;}
     R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;for(const m of hullM)m.color.set('#6a665d');S=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.5,120);
     hemi=new THREE.HemisphereLight('#ffffff','#8a86b8',.38);sun=new THREE.DirectionalLight('#fff4e4',1.02);sun.position.set(-9,17,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const c=sun.shadow.camera;c.left=c.bottom=-15;c.right=c.top=15;c.near=1;c.far=50;sun.shadow.bias=-.0015;sun.shadow.normalBias=.04;S.add(hemi,sun);
-    veh={car:buildVehicle('car'),train:buildVehicle('train'),fly:buildModel('plane')};for(const v of Object.values(veh)){v.scale.setScalar(.62);v.visible=false;}
+    veh={car:buildVehicle('car'),train:buildVehicle('train'),fly:buildModel('plane'),ship:buildVehicle('ship')};for(const v of Object.values(veh)){v.scale.setScalar(.62);v.visible=false;}
     input();new ResizeObserver(resize).observe(box);resize();ok=true;raf=requestAnimationFrame(frame);return true;
   },
   show(o){if(!ok)return;cur=o;playing=false;seg=segT=0;build(o,Streets.ready(Streets.arrange(all(o),o.wide).box));touched=T;

@@ -35,7 +35,8 @@ function stays(r){
   if(!multi(r)){const p=spot(r.from,r.base);return[Object.assign(p,{k:'hotel',n:D.REGIONS[p.rg].base[p.b][0],day:0,nights:Math.max(1,r.days-1)})];}
   let N=r.days-1;if(!N)return[];const i=CHAIN.indexOf(r.from),j=CHAIN.indexOf(r.to),L=(i<j?CHAIN.slice(i,j+1):CHAIN.slice(j,i+1).reverse()).filter(k=>!(r.skip||[]).includes(k)),n={};
   const last=r.back&&N>=3&&travel(spot(r.to),airOf(r.from),r).min>150;if(last)N--; // 路遠就提早一晚回到出發的城市
-  n[r.to]=1;if(N>1)n[r.from]=1;for(let k=N-Object.keys(n).length;k>0;k--){let up=null;for(const c of L){const v=n[c]?C[c].w*([,.5,.3,.2,.12,.08][n[c]]||.04):C[c].w-1;if(!up||v>up.v)up={c,v};}n[up.c]=(n[up.c]||0)+1;}
+  const P=k=>spot(k),max=kmOf(P(r.from),P(r.to))*1.6+60,fits=c=>{const q=L.filter(k=>n[k]||k===c||k===r.from||k===r.to).map(P);return q.slice(1).reduce((s,b,i)=>s+kmOf(q[i],b),0)<=max;}; // 多停這個城市會不會繞太遠
+  n[r.to]=1;if(N>1)n[r.from]=1;for(let k=N-Object.keys(n).length;k>0;k--){let up=null;for(const c of L){if(!n[c]&&!fits(c))continue;const v=n[c]?C[c].w*([,.5,.3,.2,.12,.08][n[c]]||.04):C[c].w-1-([C[r.from].r,C[r.to].r].includes(C[c].r)?0:2);if(!up||v>up.v)up={c,v};}n[up.c]=(n[up.c]||0)+1;}
   let day=0;const out=L.filter(c=>n[c]).map(c=>{const o=Object.assign(spot(c),{k:'hotel_'+c,day,nights:n[c]});day+=n[c];return o;});if(last)out.push(Object.assign(spot(r.from),{k:`hotel_${r.from}2`,day,nights:1}));return out;
 }
 /* 景點算哪個城市的：最近的城市，太遠就不算 */
@@ -74,7 +75,7 @@ function judge(r){
 /* {why 不建議的原因, best 建議幾天, tip 不影響天數的提醒} */
 function advice(r){
   const why=judge(r),tip=[];let best=0;if(why.length){const near=Array.from({length:MAX},(_,i)=>i+1).sort((a,b)=>Math.abs(a-r.days)-Math.abs(b-r.days));best=near.find(d=>!judge(Object.assign({},r,{days:d})).length)||0;}
-  if(r.mode==='transit'&&regs(r).every(g=>D.REGIONS[g].mode==='car')&&!(!multi(r)&&['sapporo','naha','sendai'].includes(r.from)))tip.push('這一帶班次少，不建議搭車，租車比較方便');
+  if(r.mode==='transit'&&regs(r).every(g=>D.REGIONS[g].mode==='car')&&!(!multi(r)&&['sapporo','naha','sendai','hakodate'].includes(r.from)))tip.push('這一帶班次少，不建議搭車，租車比較方便');
   if(r.baby&&multi(r)&&stays(r).length>=4)tip.push('帶小小孩常換飯店會比較累');return{why,best,tip};
 }
 const adviceText=r=>{const a=advice(r),L=[];if(a.why.length)L.push(`不建議這樣排：${a.why.join('；')}。${a.best?`建議 ${a.best} 天。`:r.back?`直接從${airOf(r.to).n}回家會比較好。`:'建議拆成兩趟，或選近一點的地方。'}`);if(a.tip.length)L.push(a.tip.join('；')+'。');return L.join('');};
@@ -88,7 +89,7 @@ function openOn(s,d){
   if(s.mh&&s.mh[0].includes(m)){o=s.mh[1]*60;c=s.mh[2]*60;}
   if(s.ny){const[a,b]=s.ny;if(a>b?md>=a||md<=b:md>=a&&md<=b)return no('年末年始公休');}
   if(s.iced){const[a,b]=s.iced;if(a>b?md>=a||md<=b:md>=a&&md<=b)return no(s.why);}
-  if((s.shut||[]).some(([a,b])=>d>=a&&d<=b))return no('這天公休');
+  const z=(s.shut||[]).find(([a,b])=>d>=a&&d<=b);if(z)return no(z[2]||'這天公休');
   const hol=HOL.has(d);
   if(weeklyOff(s,d)&&!(hol&&!s.off.includes(0)))return no(`星期${WD[wday(d)]}公休`);
   // 公休日碰到國定假日會照常開，改成下一個平日補休
@@ -98,23 +99,37 @@ function openOn(s,d){
 /* ---------- 移動 ---------- */
 const kmOf=(a,b)=>{const r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)/2*r),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371;};
 /* 用直線距離估時間：1 公里內走路，其他搭車或開車。長輩、小小孩同行會多留時間 */
+/* 四國：西邊隔著來島海峽，東邊隔著備讚瀨戶 */
+const sk=p=>!!p.sk||p.lon>132&&p.lon<134.85&&p.lat>32.6&&p.lat<(p.lon<133.4?34.15:34.42),HUB={lat:34.6664,lon:133.9186},HUB4={lat:34.6664,lon:133.9186,sk:1}; // 岡山站，往四國的時候當作四國這邊的起點
+const pair=(a,b,f,g)=>f(a)&&g(b)||f(b)&&g(a);
+/* 要繞過海灣的：札幌到函館、長崎到熊本和鹿兒島 */
+const bend=(a,b,car)=>pair(a,b,p=>p.lat>41.55&&p.lat<42.2,p=>p.lat>42.5)?(car?1.55:1.35):pair(a,b,p=>p.lon<130.3&&p.lat>32.5&&p.lat<33.15,p=>p.lon>130.45&&p.lat<33)?1.9:pair(a,b,p=>p.lat>36.3&&p.lon<137.1&&p.lon>136,p=>p.lat<35.5&&p.lat>34.6&&p.lon>136.6&&p.lon<137.8)?(car?1.25:1.5):1; // 金澤和名古屋之間隔著白山
+const hida=p=>p.lat>35.75&&p.lat<36.45&&p.lon>136.85&&p.lon<137.7;
 const isle=p=>p.lat>41.55?1:p.lat<27.5?2:0;
 function travel(a,b,r){
-  const far=multi(r),km=kmOf(a,b),up5=m=>Math.ceil((m+(r.baby||r.elder?10:0))/5)*5;
+  const far=multi(r),bd=bend(a,b,r.mode==='car'),km=kmOf(a,b)*bd,up5=m=>Math.ceil((m+(r.baby||r.elder?10:0))/5)*5;
+  if((a.isl||'')!==(b.isl||'')){ // 島上：先到最近的港口再搭船
+    const[s,o]=a.isl?[a,b]:[b,a],q=s.pt.map(p=>({lat:p[0],lon:p[1]})).map(p=>[p,travel(o.isl?{lat:o.pt[0][0],lon:o.pt[0][1]}:o,p,r)]).sort((x,y)=>x[1].min-y[1].min)[0];
+    return{by:'ship',km:q[1].km+kmOf(q[0],s),min:up5(q[1].min+s.sea+(o.isl?o.sea:0)-(r.baby||r.elder?10:0))};}
+  if(sk(a)!==sk(b)){const[s,o]=sk(a)?[a,b]:[b,a];
+    if(s.lon<133.2&&o.lon>131.9&&o.lon<133&&o.lat>34)return{by:'ship',km,min:up5(r.mode==='car'?200:120)}; // 松山到廣島
+    if(s.lon<133.2&&o.lon<131.9||far&&km>450)return{by:'fly',km,min:up5(180+km/750*60)};
+    const x=travel(HUB,o,r),y=travel(HUB4,s,r);return{by:x.by==='rail'||y.by==='rail'?'rail':r.mode,km:x.km+y.km,min:x.min+y.min-(r.baby||r.elder?10:0)};} // 走瀨戶大橋
+  if(far&&km<450&&pair(a,b,p=>p.lat>41.55&&p.lat<42.2,p=>p.lat<=41.55&&p.lat>27.5))return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+75)}; // 青函隧道
   if(far&&isle(a)!==isle(b))return{by:'fly',km,min:up5(180+km/750*60)}; // 北海道、沖繩和本州之間搭飛機，含去機場和報到
-  if(far&&r.mode!=='car'&&km>130)return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+40)}; // 遠的搭新幹線
-  const road=kmOf(a,b)*(far?1.22:1.3),slow=r.baby||r.elder,up=m=>Math.max(5,Math.ceil(m/5)*5);
+  if(far&&r.mode!=='car'&&km>130&&!(isle(a)===1||sk(a)))return{by:'rail',km:km*1.25,min:up5(km*1.25/220*60+(bd>1?75:40))}; // 遠的搭新幹線
+  const road=km*(far?1.22:1.3),slow=r.baby||r.elder,up=m=>Math.max(5,Math.ceil(m/5)*5);
   if(road<1.25)return{by:'walk',km:road,min:up(road/4.4*60*(slow?1.3:1))};
   let m=0,k=road;for(const[len,v]of far&&r.mode==='car'?[[5,24],[13,42],[40,60],[1e9,90]]:r.mode==='car'?[[5,24],[13,42],[1e9,68]]:[[10,27],[20,45],[1e9,72]]){const u=Math.min(k,len);m+=u/v*60;k-=u;if(k<=0)break;}
-  if(a.mt||b.mt)m*=1.2; // 山路
+  if(a.mt||b.mt)m*=1.2;else if(km>45&&(hida(a)||hida(b)))m*=1.25; // 山路
   return{by:r.mode,km:road,min:up(m+(r.mode==='car'?8:12)+(slow?6:0))};
 }
 /* ---------- 單日 ---------- */
 const PACE={1:{n:3,from:600,to:1110},2:{n:4,from:540,to:1200},3:{n:6,from:510,to:1260}};
 function dayWin(r,i){
   const R=D.REGIONS[r.region],p=PACE[r.pace];let from=p.from,to=r.baby?Math.min(p.to,1110):p.to;
-  if(i===0)from=Math.max(from,mins(r.arrive)+R.air+30);           // 出關、進市區、放行李
-  if(i===r.days-1)to=Math.min(to,mins(r.leave)-R.air-120);       // 起飛前兩小時到機場
+  const air=C[r.from].am||R.air;if(i===0)from=Math.max(from,mins(r.arrive)+air+30);           // 出關、進市區、放行李
+  if(i===r.days-1)to=Math.min(to,mins(r.leave)-air-120);       // 起飛前兩小時到機場
   if(!multi(r))return{from,to};
   if(!i)from=Math.max(p.from,mins(r.arrive)+90);if(i===r.days-1)to=Math.min(r.baby?Math.min(p.to,1110):p.to,mins(r.leave)-150); // 開到機場的時間另外算，起飛前兩個半小時還車
   return Object.assign({from,to},ends(r,i));
@@ -180,8 +195,9 @@ function score(s,r,date){
 const base=(d,r)=>d.a?travel(d.a,d.b,r).min:0,way=(d,s,r)=>d.a?travel(d.a,s,r).min+travel(s,d.b,r).min-base(d,r):0;
 /* 排一天：從每個候選起點開始，每次插入「分數高、又不太繞路」的點，挑總分最好的一組 */
 function buildDay(day,pool,r,cap,lift=0){ // lift：好的點都用完時，放寬標準讓那天不要空白
-  const h=hotel(r),B=base(day,r),R=B?70:20,cand=pool.filter(s=>openOn(s,day.date).open).map(s=>({s,v:score(s,r,day.date)+lift,d:kmOf(h,s)})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
+  const h=hotel(r),B=base(day,r),R=B?70:20,tired=s=>{if(r.must.includes(s.id))return false;if(multi(r))return way(day,s,r)>(day.a&&day.a.k&&day.a.k===day.b.k?250:100);const m=travel(h,s,r);return m.min>125||m.by==='ship'&&!s.isl&&!h.isl;},cand=pool.filter(s=>openOn(s,day.date).open&&!tired(s)).map(s=>({s,v:score(s,r,day.date)+lift,d:kmOf(h,s)})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
   const val=(ids,sim)=>{const seen={};let v=0;for(const id of ids){const s=D.SPOTS[id];v+=score(s,r,day.date)+lift-(seen[s.type]||0)*22;seen[s.type]=(seen[s.type]||0)+1;}
+    for(const i of sim.items)if(i.k==='stop'&&D.SPOTS[i.id].dusk)v+=i.e>=1080?25:-40; // 夜景要傍晚以後
     const busy=sim.items.filter(i=>i.k==='stop').reduce((n,i)=>n+i.e-i.s,0);
     const mv=Math.max(0,sim.move-B);return v-mv*(B?.5:.24)-Math.max(0,mv-busy*.9)*.7-sim.items.filter(i=>i.k==='wait').reduce((n,i)=>n+i.e-i.s,0)*.35;};
   let best={ids:[],v:0};const areas={};
@@ -246,7 +262,7 @@ const reorder=(p,i,q,food)=>{ // 依最少移動時間重排（景點少，直�
   const go=(pre,left)=>{if(!left.length){const s=simulate(pre,d,r,food),c=s.warn.length*1e3+s.end;if(!best||c<best.c)best={c,ids:pre};return;}left.forEach((x,k)=>go([...pre,x],[...left.slice(0,k),...left.slice(k+1)]));};
   go([],d.ids);return edit(p,i,()=>best.ids);
 };
-const BY={walk:'走路',transit:'搭車',car:'開車',rail:'搭新幹線',fly:'搭飛機'};
+const BY={walk:'走路',ship:'搭船',transit:'搭車',car:'開車',rail:'搭新幹線',fly:'搭飛機'};
 const title=r=>`${name(r)} ${r.days} 天${r.days>1?` ${r.days-1} 夜`:''}`;
 /* 句子用的中文數字 */
 const kan=n=>n<=10?'零一二三四五六七八九十'[n]:n<20?'十'+kan(n-10):kan(Math.floor(n/10))+'十'+(n%10?kan(n%10):''),two=n=>n===2?'兩':kan(n);
