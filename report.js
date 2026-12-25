@@ -3,7 +3,7 @@
    layout 只對畫布寫字畫線（測試用假畫布）；pdf 是純位元組；build 才會真的建立畫布。
    文字是圖片，所以手機、電腦、列印看起來都一樣；連結另外疊在上面，可以點。 */
 const Report=(()=>{
-const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,R=N?require('./data.js').REGIONS:REGIONS,P=N?require('./planner.js'):Planner,EE=N?require('./eats.js'):{Eats,HOME_NOTE},O=N?require('./overview.js'):Overview,HT=N?require('./hotels.js').Hotels:Hotels,PL=N?require('./places.js').Places:Places,SH=N?require('./shops.js').Shops:Shops;
+const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,R=N?require('./data.js').REGIONS:REGIONS,P=N?require('./planner.js'):Planner,EE=N?require('./eats.js'):{Eats,HOME_NOTE},O=N?require('./overview.js'):Overview,HT=N?require('./hotels.js').Hotels:Hotels,PL=N?require('./places.js').Places:Places,SH=N?require('./shops.js').Shops:Shops,NR=N?require('./near.js'):Near;
 const W=595,H=842,M=54,RT=W-M,BT=H-62,SCALE=2.5,INK='#1d1d1b',RED='#b9301a',DIM='#5c5a55',HAIR='#d5d2ca';
 const SERIF='"Noto Serif TC","Songti TC","PMingLiU",serif',SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 const font=(s,w,sans)=>`${w} ${s}px ${sans?SANS:SERIF}`,BADL='，。、；：！？）」』》〉…',BADR='（「『《〈';
@@ -54,7 +54,7 @@ function layout(t,c,o={}){
   {const a=P.adviceText(r);if(a){y+=8;para(a,M,RT-M,font(10.5,400,1),17,'#a3220d');}}
   if(t.skipped.length){y+=8;para('沒排進去：'+t.skipped.map(k=>`${S[k.id].n}（${k.why}）`).join('、'),M,RT-M,font(10.5,400,1),17,'#a3220d');}
   y+=14;keep(()=>{sub('航班和飯店');for(const[a,b]of[['去程航班',bk.out&&`${bk.out}，${P.dLabel(r.start)} ${r.arrive} 抵達`],['回程航班',bk.back&&`${bk.back}，${P.dLabel(P.addDays(r.start,r.days-1))} ${r.leave} 起飛`],...(go.length?HT.fields(r).slice(2,-1).map(([k,n])=>[n,bk[k]]):[['飯店名稱',bk.hotel],['飯店地址',bk.addr],['飯店電話',bk.tel]]),['訂位代號',bk.code]]){const y0=y;if(b){y+=3;para(b,M+100,RT-M-(/飯店(名稱|$|（)/.test(a)?150:100),font(12,700),18);y+=5;}y=Math.max(y,y0+26);put(a,M,y0+17,font(11,400,1),DIM);if(b&&/飯店(名稱|$|（)/.test(a))act('地圖',y0+17,gmap(b));line(y,HAIR,b?M:M+100);}});
-  for(const z of P.stays(r))if(!bk[z.k]&&!z.k.endsWith('2'))keep(()=>{y+=6;sub(`${z.n}附近的飯店`);for(const x of HT.list(r,z)){y+=20;put(x.n,M,y,font(12.5,700));act('看地圖',y,PL.find(x.jp));y+=2;para(`${x.jp}，${x.w}。${x.d}。${x.q?'（還沒查證）':''}`,M,RT-M-20,font(10,400,1),15.5,DIM);y+=5;line(y,HAIR);}});
+  for(const z of P.stays(r))if(!bk[z.k]&&!z.k.endsWith('2'))keep(()=>{y+=6;sub(`${z.n}附近的飯店`);for(const x of HT.list(r,z)){y+=20;put(x.n,M,y,font(12.5,700));act('看地圖',y,PL.find(x.jp));y+=2;para(`${x.jp}，${x.w}。${x.d}。${x.q?'（還沒查證）':''}${NR.of(x.jp)?`走路：${NR.text(NR.of(x.jp))}。`:''}`,M,RT-M-20,font(10,400,1),15.5,DIM);y+=5;line(y,HAIR);}});
   for(const k of['hotel','car']){const L=my.filter(x=>x.k===k&&!HT.chosen(t).some(z=>z.n===x.n));if(!L.length)continue;y+=6;sub('我存的'+PL.KIND[k]);L.forEach(saved);}
   /* ---------- 每日時間表 ---------- */
   t.days.forEach((d,i)=>{

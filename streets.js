@@ -21,11 +21,11 @@ function cover(b){for(let z=14;z>=0;z--){if(tx(b[2],z)-tx(b[0],z)>1.7||ty(b[1],z
 const USE=new Set(['water','waterway','landcover','park','transportation','place']),dec=new TextDecoder();
 function fields(b,p,end,f){while(p<end){let t;[t,p]=vi(b,p);const w=t&7,n=t>>>3;if(w===0){let v;[v,p]=vi(b,p);f(n,v);}else if(w===2){let l;[l,p]=vi(b,p);if(p+l>end)throw Error('圖磚壞了');f(n,p,p+l);p+=l;}else if(w===5){f(n,p);p+=4;}else if(w===1){f(n,p);p+=8;}else throw Error('圖磚壞了');}}
 function vi(b,p){let v=0,m=1,c;do{if(p>=b.length||m>2**63)throw Error('圖磚壞了');c=b[p++];v+=(c&127)*m;m*=128;}while(c&128);return[v,p];}
-function decode(buf){
+function decode(buf,use=USE){
   const b=new Uint8Array(buf),out={};
   fields(b,0,b.length,(n,s,e)=>{if(n!==3)return;let name='',ext=4096;const F=[],K=[],V=[];
     fields(b,s,e,(n,a,z)=>{if(n===1)name=dec.decode(b.subarray(a,z));else if(n===5)ext=a;else if(n===2)F.push([a,z]);else if(n===3)K.push([a,z]);else if(n===4)V.push([a,z]);});
-    if(!USE.has(name))return;const keys=K.map(([a,z])=>dec.decode(b.subarray(a,z))),vals=V.map(([a,z])=>{let v=null;fields(b,a,z,(n,x,y)=>{if(n===1)v=dec.decode(b.subarray(x,y));else if(n>=4&&n<=7)v=x;});return v;});
+    if(!use.has(name))return;const keys=K.map(([a,z])=>dec.decode(b.subarray(a,z))),vals=V.map(([a,z])=>{let v=null;fields(b,a,z,(n,x,y)=>{if(n===1)v=dec.decode(b.subarray(x,y));else if(n>=4&&n<=7)v=x;});return v;});
     out[name]={ext,f:F.map(([a,z])=>{const o={t:0,p:{},g:[]};fields(b,a,z,(n,x,y)=>{if(n===3)o.t=x;else if(n===2){while(x<y){let i,j;[i,x]=vi(b,x);[j,x]=vi(b,x);o.p[keys[i]]=vals[j];}}
       else if(n===4){let cx=0,cy=0,r=null;while(x<y){let c;[c,x]=vi(b,x);const id=c&7,k=c>>>3;if(id===7){if(r&&r.length)r.push(r[0],r[1]);continue;}for(let i=0;i<k;i++){let u,v;[u,x]=vi(b,x);[v,x]=vi(b,x);cx+=u%2?-(u+1)/2:u/2;cy+=v%2?-(v+1)/2:v/2;if(id===1)o.g.push(r=[]);r.push(cx,cy);}}}});return o;})};});
   return out;
@@ -33,11 +33,19 @@ function decode(buf){
 /* ---------- 下載 ---------- */
 const mem=new Map();let tpl=null,bad=0;
 const get=(u,how)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r[how]();}).finally(()=>clearTimeout(t));};
+const source=async()=>{const u=(await get(HOST,'json')).tiles[0];if(!u.startsWith('https://tiles.openfreemap.org/'))throw Error('網址不對');return u;};
 async function load(b){
   if(Date.now()<bad)return null;const L=cover(b);
-  try{if(!tpl){const u=(await get(HOST,'json')).tiles[0];if(!u.startsWith('https://tiles.openfreemap.org/'))throw Error('網址不對');tpl=u;}
+  try{if(!tpl)tpl=await source();
     return await Promise.all(L.map(async t=>{const k=`${t.z}/${t.x}/${t.y}`;if(!mem.has(k)){const d=decode(await get(tpl.replace('{z}',t.z).replace('{x}',t.x).replace('{y}',t.y),'arrayBuffer'));if(mem.size>40)mem.delete(mem.keys().next().value);mem.set(k,d);}return Object.assign({d:mem.get(k)},t);}));
   }catch(e){bad=Date.now()+60000;return null;}
+}
+/* 某個點周圍的店家：2r+1 塊見方的 14 級圖磚（一塊約 2 公里）。抓不到就回傳 null */
+const POI=new Set(['poi']),pm=new Map();
+async function pois(la,lo,r=1){
+  try{if(!tpl)tpl=await source();const X=Math.floor(tx(lo,14)),Y=Math.floor(ty(la,14)),J=[];for(let x=X-r;x<=X+r;x++)for(let y=Y-r;y<=Y+r;y++)J.push([x,y]);
+    return(await Promise.all(J.map(([x,y])=>{const k=x+'/'+y;if(!pm.has(k)){if(pm.size>60)pm.delete(pm.keys().next().value);const q=get(tpl.replace('{z}',14).replace('{x}',x).replace('{y}',y),'arrayBuffer').then(b=>{const L=decode(b,POI).poi;return L?L.f.filter(o=>o.g[0]).map(o=>({n:o.p['name:ja']||o.p.name||'',en:o.p['name:latin']||'',c:o.p.class||'',s:o.p.subclass||'',la:Math.atan(Math.sinh(Math.PI*(1-2*(y+o.g[0][1]/L.ext)/2**14)))*180/Math.PI,lo:(x+o.g[0][0]/L.ext)/2**14*360-180})):[];});pm.set(k,q);q.catch(()=>pm.delete(k));}return pm.get(k);}))).flat();
+  }catch(e){return null;}
 }
 const ready=b=>{const L=cover(b).map(t=>Object.assign({d:mem.get(`${t.z}/${t.x}/${t.y}`)},t));return L.length&&L.every(t=>t.d)?L:null;};
 /* ---------- 畫 ---------- */
@@ -64,6 +72,6 @@ function names(tiles,pr,avoid,max=9,ok=()=>true){
   const out=[];for(const a of L.sort((a,b)=>a.s-b.s||a.r-b.r)){const hw=a.n.length*.33;if(out.length>=max||seen.has(a.n)||Math.abs(a.x)+hw>9.6||Math.abs(a.z)>9.5||avoid.some(p=>Math.abs(p[0]-a.x)<hw+p[2]&&Math.abs(p[1]-a.z)<.35+p[2])||out.some(b=>Math.abs(b.x-a.x)<hw+b.n.length*.27+.8&&Math.abs(b.z-a.z)<1.3)||![-1,-.5,0,.5,1].every(t=>ok(a.x+t*hw,a.z-.35)&&ok(a.x+t*hw,a.z+.35)))continue;seen.add(a.n);out.push(a);}
   return out;
 }
-return{S2,arrange,cover,decode,load,ready,paint,names};
+return{S2,arrange,cover,decode,load,pois,ready,paint,names};
 })();
 if(typeof module!=='undefined')module.exports=Streets;
