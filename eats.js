@@ -109,6 +109,10 @@ const day=(ids,d,k)=>{const seen=new Set(),L=[];for(const id of ids)for(const x 
 const gifts=t=>{const r=P.norm(t.req),end=P.airOf(r.back?r.from:r.to).rg;return P.regs(r).flatMap(k=>GIFTS[k].map(g=>[k,g])).map(([rg,g])=>{let k=-1;t.days.forEach((d,i)=>{if(d.ids.some(x=>g.at.includes(D.SPOTS[x].area)))k=i;});if(g.cold&&g.hub&&rg===end)k=-1;return{g,day:k,rg};}).filter(x=>x.day>=0||x.g.hub&&x.rg===end).sort((a,b)=>(a.day<0?99:a.day)-(b.day<0?99:b.day));};
 const tags=g=>[g.cold&&'要冷藏',g.soon&&'放不久',g.tw==='ask'&&'帶回台灣前先問檢疫'].filter(Boolean);
 function toText(t){const L=['','【吃什麼】'];for(const d of t.days)if(d.ids.length){const s=day(d.ids,d.date,'s').map(x=>x.n).join('、');L.push(`第 ${d.i+1} 天：${day(d.ids,d.date,'m').map(x=>x.n).join('、')}${s?`；點心：${s}`:''}`);}L.push('','【帶什麼回家】');for(const x of gifts(t))L.push(`・${x.g.n}（${x.g.jp}）${x.day<0?'回程買':`第 ${x.day+1} 天買`}，${x.g.buy}${tags(x.g).length?`，${tags(x.g).join('、')}`:''}`);L.push('',HOME_NOTE);return L.join('\n');}
-return{near,day,gifts,tags,toText};
+/* 這一區買得到的伴手禮 */
+const local=id=>GIFTS[D.SPOTS[id].region].filter(g=>g.at.includes(D.SPOTS[id].area));
+/* 只要這一區自己的名物，沒有就沒有（near 會拿整個地區的來補） */
+const here=(id,d,k)=>{const s=D.SPOTS[id],L=EATS[s.region][s.area]||[];return L.length?near(id,d,k).filter(x=>L.some(y=>y.n===x.n)):[];};
+return{near,here,day,gifts,local,tags,toText};
 })();
 if(typeof module!=='undefined')module.exports={EATS,SNACKS,GIFTS,HOME_NOTE,Eats};

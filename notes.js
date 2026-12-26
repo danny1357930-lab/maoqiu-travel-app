@@ -26,6 +26,9 @@ async function add(file){
 async function sweep(L){try{const use=pics(L),old=Date.now()-864e5;for(const k of await run('readonly',s=>s.getAllKeys()))if(!use.has(k)&&+String(k).slice(1,14)<old)await run('readwrite',s=>s.delete(k));}catch(e){}}
 /* 報告用：縮小過的圖 */
 async function draws(t){const o={};for(const id of pics([t])){const v=await get(id);if(v)try{o[id]=small(await load(v.b),760);}catch(e){}}return o;}
-return{MAX,PICS,clean,of,put,pics,get,add,sweep,draws};
+/* 在筆記裡加一行；已經有就拿掉。太長加不下就回傳 null */
+const line=(t,s)=>{const L=t.split('\n'),i=L.findIndex(x=>x.trim()===s);if(i>=0){L.splice(i,1);return L.join('\n');}const n=t.trimEnd()?t.trimEnd()+'\n'+s:s;return n.length>MAX?null:n;};
+const hasLine=(t,s)=>t.split('\n').some(x=>x.trim()===s);
+return{line,hasLine,MAX,PICS,clean,of,put,pics,get,add,sweep,draws};
 })();
 if(typeof module!=='undefined')module.exports=Notes;

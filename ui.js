@@ -226,14 +226,17 @@ const pic=i=>`<button class="pg" data-pv="${i}" aria-label="放大照片"></butt
 const thumbs=el=>{for(const b of el.querySelectorAll('[data-pv]:empty'))Notes.get(b.dataset.pv).then(v=>{if(v)b.innerHTML=`<img src="${v.s}" alt="我加的照片">`;else{b.disabled=true;b.textContent='照片不在這台裝置';}});};
 const zoom=i=>Notes.get(i).then(v=>{if(v){$('big').innerHTML=`<img src="${v.b}" alt="我加的照片">`;$('big').hidden=false;$('big').focus();}});
 $('big').onclick=()=>{$('big').hidden=true;$('big').innerHTML='';};
+/* 這個地方的建議：兩件可以做的事，加上當地名物和伴手禮 */
+function ideas(id,date){const g=Guide.of(id),L=g?[...g.todo]:[],add=(v,x)=>{if(x&&!L.some(k=>k.includes(x.n)))L.push(v+x.n);};add('吃',Eats.here(id,date,'m')[0]);add('吃',Eats.here(id,date,'s')[0]);add('買',Eats.local(id)[0]);return L.slice(0,5);}
 function note(id){
-  const t=D.cur,x=Notes.of(t,id)||{t:'',p:[]};let L=[...x.p];
-  open(`<h2>${SPOTS[id].n}</h2><label class="f">在這裡要做什麼<textarea id="nx" maxlength="${Notes.MAX}" placeholder="例如：先抽籤，再跟雷門合照，買人形燒回家">${esc(x.t)}</textarea></label><div class="ph" id="np"></div><button class="u" id="na">加照片</button><input type="file" id="nf" accept="image/*" multiple hidden><p class="note" id="nn" aria-live="polite"></p><button class="big" id="ns">存好</button><button class="big c" data-shut>取消</button>`);
+  const t=D.cur,x=Notes.of(t,id)||{t:'',p:[]},S0=ideas(id,t.days[day].date);let L=[...x.p];
+  open(`<h2>${SPOTS[id].n}</h2><label class="f">在這裡要做什麼<textarea id="nx" maxlength="${Notes.MAX}" placeholder="例如：${esc(S0.slice(0,2).join('，'))}">${esc(x.t)}</textarea></label><p class="note" style="margin:12px 0 2px">這裡可以做的事，點一下加進筆記</p><div class="sg" id="ng"></div><div class="ph" id="np"></div><button class="u" id="na">加照片</button><input type="file" id="nf" accept="image/*" multiple hidden><p class="note" id="nn" aria-live="polite"></p><button class="big" id="ns">存好</button><button class="big c" data-shut>取消</button>`);
   const draw=()=>{$('np').innerHTML=L.map(i=>`<div>${pic(i)}<button class="px" data-rm="${i}" aria-label="拿掉照片">${svg('x')}</button></div>`).join('');thumbs($('np'));$('na').hidden=L.length>=Notes.PICS;$('nn').textContent=`最多 ${Notes.PICS} 張。筆記和照片只存在這台裝置，會印在旅遊報告裡。`;};
+  const mark=()=>{$('ng').innerHTML=S0.map((s,i)=>{const on=Notes.hasLine($('nx').value,s);return`<button data-sg="${i}" aria-pressed="${on}"><span>${esc(s)}</span><em>${on?'已加':'加入'}</em></button>`;}).join('');};mark();$('nx').oninput=mark;
   $('na').onclick=()=>$('nf').click();
   $('nf').onchange=async e=>{const F=[...e.target.files],n=$('nn'),room=Notes.PICS-L.length;e.target.value='';let bad=0,full=0;n.textContent='正在加照片…';$('ns').disabled=true;for(const f of F.slice(0,room))try{L.push(await Notes.add(f));}catch(err){/讀不到/.test(err&&err.message)?bad++:full++;}
     if(!n.isConnected)return;$('ns').disabled=false;draw();const W=[];if(F.length>room)W.push(`只放得下 ${Notes.PICS} 張，多的沒有加`);if(bad)W.push(`有 ${bad} 張讀不到`);if(full)W.push(`有 ${full} 張存不進去，這個瀏覽器可能不能存照片，或空間不夠`);if(W.length)n.textContent=W.join('。')+'。';};
-  $('box').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pv)return zoom(b.dataset.pv);if(b.dataset.rm){L=L.filter(i=>i!==b.dataset.rm);return draw();}
+  $('box').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sg){const v=Notes.line($('nx').value,S0[b.dataset.sg]);if(v==null)return toast('筆記寫滿了，先刪掉一些');$('nx').value=v;return mark();}if(b.dataset.pv)return zoom(b.dataset.pv);if(b.dataset.rm){L=L.filter(i=>i!==b.dataset.rm);return draw();}
     if(b.id==='ns'){const q={t:$('nx').value,p:L},ok=both(D.cur,z=>Notes.put(z,id,q));shut();trip('note');toast(ok?'筆記存好了':'這個瀏覽器不能存檔，關掉就會消失');}};
   draw();
 }
