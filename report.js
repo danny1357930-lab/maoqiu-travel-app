@@ -45,7 +45,7 @@ function layout(t,c,o={}){
   }
   /* ---------- 一覽 ---------- */
   page();chap('行程一覽');
-  t.days.forEach((d,i)=>keep(()=>{const y0=y;y+=6;para(d.ids.length?d.ids.map(x=>S[x].n).join('、'):d.to-d.from<90||sims[i].move?'交通日':'自由活動',M+140,RT-M-140,font(13,700),20);const yy=Math.max(y,y0+42);put(P.kan(i+1),M,y0+29,font(22,900),RED);put(P.dLabel(d.date),M+38,y0+20,font(11.5,600));if(sims[i].items.length)put(`${P.hm(sims[i].items[0].s)}–${P.hm(sims[i].end)}`,M+38,y0+35,font(10,400,1),DIM);y=yy+6;line(y,HAIR);}));
+  t.days.forEach((d,i)=>keep(()=>{const y0=y;y+=6;para(d.ids.length?d.ids.map(x=>S[x].n).join('、'):d.to-d.from<90||sims[i].move?'交通日':'自由活動',M+140,RT-M-140,font(13,700),20);const yy=Math.max(y,y0+42);put(P.kan(i+1),M,y0+(i>9?27:29),font(i>9?16:22,900),RED);put(P.dLabel(d.date),M+38,y0+20,font(11.5,600));if(sims[i].items.length)put(`${P.hm(sims[i].items[0].s)}–${P.hm(sims[i].end)}`,M+38,y0+35,font(10,400,1),DIM);y=yy+6;line(y,HAIR);}));
   {const a=P.adviceText(r);if(a){y+=8;para(a,M,RT-M,font(10.5,400,1),17,'#a3220d');}}
   if(t.skipped.length){y+=8;para('沒排進去：'+t.skipped.map(k=>`${S[k.id].n}（${k.why}）`).join('、'),M,RT-M,font(10.5,400,1),17,'#a3220d');}
   y+=14;keep(()=>{sub('航班和飯店');for(const[a,b]of[['去程航班',bk.out&&`${bk.out}，${P.dLabel(r.start)} ${r.arrive} 抵達`],['回程航班',bk.back&&`${bk.back}，${P.dLabel(P.addDays(r.start,r.days-1))} ${r.leave} 起飛`],...(go.length?HT.fields(r).slice(2,-1).map(([k,n])=>[n,bk[k]]):[['飯店名稱',bk.hotel],['飯店地址',bk.addr],['飯店電話',bk.tel]]),['訂位代號',bk.code]]){const y0=y;if(b){y+=3;para(b,M+100,RT-M-100,font(12,700),18);y+=5;}y=Math.max(y,y0+26);put(a,M,y0+17,font(11,400,1),DIM);line(y,HAIR,b?M:M+100);}});
@@ -62,7 +62,7 @@ function layout(t,c,o={}){
   t.days.forEach((d,i)=>{
     const s=sims[i],wn=s.warn.reduce((o,w)=>(o[w.id]=o[w.id]?o[w.id]+'。'+w.m:w.m,o),{}),X=M+58,XW=RT-X,F=SH.day(t,i,s),eat=m=>{const x=F[m];if(!x)return;y+=20;put((x.n.length>24?x.n.slice(0,24)+'…':x.n)+(SH.star(x)?' '+SH.star(x):''),X,y-4,font(12.5,700));};
     if(i===0||y>H*.62)page();else y+=26;
-    const top=()=>{y+=26;put(`第${P.kan(i+1)}天`,M,y,font(24,900),RED);put(`${P.kDate(d.date)}，星期${P.WD[P.wday(d.date)]}`,M+92,y,font(14,700));put([...new Set(d.ids.map(k=>S[k].area))].join('、'),RT,y,font(10.5,400,1),DIM,'right');y+=12;line(y);y+=4;};
+    const top=()=>{y+=26;put(`第${P.kan(i+1)}天`,M,y,font(24,900),RED);put(`${P.kDate(d.date)}，星期${P.WD[P.wday(d.date)]}`,M+(i>9?116:92),y,font(14,700));put([...new Set(d.ids.map(k=>S[k].area))].join('、'),RT,y,font(10.5,400,1),DIM,'right');y+=12;line(y);y+=4;};
     if(!d.ids.length&&!s.move)return keep(()=>{top();y+=22;put(d.to-d.from<90?(i?'一早就要去機場，不排景點。':'到的時間晚，先進飯店休息。'):'這天留白，可以自由活動。',M,y,font(12.5,600),DIM);});
     keep(top,170);if(wn.hotel)para(wn.hotel,M,RT-M,font(10.5,500,1),17,'#a3220d');
     s.items.forEach((k,j)=>keep(()=>{

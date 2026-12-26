@@ -53,7 +53,7 @@ function draw(){
   for(let d=0;d<cur.n;d++){const L=sel<0||sel===d?track(q,d,cur.ends):[],off=(d%7-3)*2.4;if(!L.length)continue;let s=`M${L[0].x} ${L[0].y}`;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],l=Math.hypot(b.x-a.x,b.y-a.y)||1,bow=Math.min(22,l*.1)+off;s+=`Q${(a.x+b.x)/2-(b.y-a.y)/l*bow} ${(a.y+b.y)/2+(b.x-a.x)/l*bow} ${b.x} ${b.y}`;}
     e('path',{d:s,class:sel===d?'rt on':'rt'},rt);}
   const used=q.map(p=>[p.x-R,p.y-R,p.x+R,p.y+R]);if(cur.left)used.push([0,0,cur.left-6,cur.tall]);
-  q.forEach((p,i)=>{const n=pn.children[P0.indexOf(act[i])];n.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;n.style.zIndex=Math.round(p.y+500);if(p.no)n.firstChild.textContent=sel<0?Planner.kan(p.day+1):p.no;const t=n.lastChild,w=n._w||(n._w=t.offsetWidth);
+  q.forEach((p,i)=>{const n=pn.children[P0.indexOf(act[i])];n.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;n.style.zIndex=Math.round(p.y+500);if(p.no){const b=n.firstChild;b.textContent=sel<0?Planner.kan(p.day+1):p.no;b.classList.toggle('l2',sel<0&&p.day>9);}const t=n.lastChild,w=n._w||(n._w=t.offsetWidth);
     let ok=null;for(const[x,y]of[[R+1,-10],[-R-1-w,-10],[-w/2,R],[-w/2,-R-20]]){const b=[p.x+x,p.y+y,p.x+x+w,p.y+y+20];if(b[0]<2||b[2]>W-2||b[1]<2||b[3]>H-BOT+6)continue;if(used.every((c,j)=>j===i||!hit(b,c))){ok=[x,y];used.push(b);break;}} // 名字放得下才顯示
     t.style.visibility=ok?'':'hidden';if(ok)t.style.transform=`translate(${ok[0]}px,${ok[1]}px)`;});
   for(const c of el._ct.children){const x=c._p[0]*v.k+v.x,y=c._p[1]*v.k+v.y,w=c._w||(c._w=c.offsetWidth),b=[x-w/2,y-11,x+w/2,y+11],ok=used.every(z=>!hit(b,z));c.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`;c.style.visibility=ok?'':'hidden';if(ok)used.push(b);}

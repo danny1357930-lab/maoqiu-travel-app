@@ -13,7 +13,7 @@ const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.round(
 const mins=t=>{const[a,b]=t.split(':');return a*60+ +b;};
 const dLabel=d=>`${+d.slice(5,7)}/${+d.slice(8)}（${WD[wday(d)]}）`;
 /* ---------- 需求整理 ---------- */
-const C=D.CITIES,CHAIN=Object.keys(C),MAX=10;
+const C=D.CITIES,CHAIN=Object.keys(C),MAX=14;
 /* 從 region＋base（舊的存檔）換成城市 */
 function cityOf(q){const rg=D.REGIONS[q.region]?q.region:'tokyo',b=Number.isInteger(+q.base)?Math.min(Math.max(+q.base,0),D.REGIONS[rg].base.length-1):0;return CHAIN.find(k=>C[k].r===rg&&C[k].b.includes(b));}
 const modeOf=(a,b)=>D.REGIONS[C[a].r].mode==='car'&&C[a].r===C[b].r?'car':'transit';
