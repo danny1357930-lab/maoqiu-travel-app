@@ -3,7 +3,7 @@
    layout 只對畫布寫字畫線（測試用假畫布）；pdf 是純位元組；build 才會真的建立畫布。
    文字是圖片，所以手機、電腦、列印看起來都一樣；連結另外疊在上面，可以點。 */
 const Report=(()=>{
-const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,R=N?require('./data.js').REGIONS:REGIONS,P=N?require('./planner.js'):Planner,EE=N?require('./eats.js'):{Eats,HOME_NOTE},O=N?require('./overview.js'):Overview,HT=N?require('./hotels.js').Hotels:Hotels,PL=N?require('./places.js').Places:Places,SH=N?require('./shops.js').Shops:Shops,NR=N?require('./near.js'):Near,GD=N?require('./guide.js'):Guide;
+const N=typeof SPOTS==='undefined',S=N?require('./data.js').SPOTS:SPOTS,R=N?require('./data.js').REGIONS:REGIONS,P=N?require('./planner.js'):Planner,EE=N?require('./eats.js'):{Eats,HOME_NOTE},O=N?require('./overview.js'):Overview,HT=N?require('./hotels.js').Hotels:Hotels,PL=N?require('./places.js').Places:Places,SH=N?require('./shops.js').Shops:Shops,NR=N?require('./near.js'):Near,GD=N?require('./guide.js'):Guide,NT=N?require('./notes.js'):Notes;
 const W=595,H=842,M=54,RT=W-M,BT=H-62,SCALE=2.5,INK='#1d1d1b',RED='#b9301a',DIM='#5c5a55',HAIR='#d5d2ca';
 const SERIF='"Noto Serif TC","Songti TC","PMingLiU",serif',SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 const font=(s,w,sans)=>`${w} ${s}px ${sans?SANS:SERIF}`,BADL='，。、；：！？）」』》〉…',BADR='（「『《〈';
@@ -56,6 +56,9 @@ function layout(t,c,o={}){
   const told=new Set(),taste={},from={};t.days.forEach(d=>d.ids.forEach(id=>{if(taste[id])return;const A=['m','s'].flatMap(k=>EE.Eats.near(id,d.date,k).filter(x=>!told.has(x.n)).slice(0,k==='m'?2:1)),B=SH.of([id]).filter(x=>x.r&&!told.has(x.n)).slice(0,1);for(const x of[...A,...B])told.add(x.n);
     taste[id]=[A.map(x=>`${x.n}${x.raw?'（生食）':''}：${x.d}`).join('；'),B.map(x=>`店家可以看${x.n}（Tabelog ${SH.star(x)}）`)[0]].filter(Boolean).join('。');const z=S[id].region+S[id].area;if(taste[id])from[z]=from[z]||id;else if(from[z])taste[id]=`和${S[from[z]].n}同一區，看那一站寫的`;}));
   const lead=(n,s,x,w)=>{if(!s)return;y+=3;need(16.5);put(n,x,y+12,font(10.5,900),RED);para(s,x+44,w-44,font(10.5,400,1),16.5);};
+  /* 自己寫的筆記和照片：放在景點說明的最前面，字比較粗 */
+  const memo=(x,X,w)=>{if(!x)return;if(x.t){y+=5;need(20);put('筆記',X,y+13.5,font(10.5,900),RED);for(const l of x.t.split('\n'))if(l.trim())para(l,X+44,w-44,font(12,700,1),18.5);y+=2;}
+    const L=x.p.map(i=>(o.img||{})[i]).filter(Boolean);for(let i=0;i<L.length;i+=3){const R=L.slice(i,i+3),g=6,h=Math.min(132,(w-g*(R.length-1))/R.reduce((n,p)=>n+p.width/p.height,0));need(h+8);y+=6;let a=X;for(const p of R){const b=h*p.width/p.height;if(!dry)c.drawImage(p,a,y,b,h);a+=b+g;}y+=h+2;}};
   t.days.forEach((d,i)=>{
     const s=sims[i],wn=s.warn.reduce((o,w)=>(o[w.id]=o[w.id]?o[w.id]+'。'+w.m:w.m,o),{}),X=M+58,XW=RT-X,F=SH.day(t,i,s),eat=m=>{const x=F[m];if(!x)return;y+=20;put((x.n.length>24?x.n.slice(0,24)+'…':x.n)+(SH.star(x)?' '+SH.star(x):''),X,y-4,font(12.5,700));};
     if(i===0||y>H*.62)page();else y+=26;
@@ -67,7 +70,7 @@ function layout(t,c,o={}){
       if(k.k!=='stop'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);const near=['午餐','晚餐','點心'].includes(k.n)?s.items.slice(0,j).reverse().concat(s.items.slice(j)).find(x=>x.k==='stop'):null;put(`${k.n}，${k.e-k.s} 分`,X,y-5,font(10.5,500,1));if(near&&!k.shop)para('附近可以吃'+EE.Eats.near(near.id,d.date,'m').map(x=>x.n).join('、'),X,XW-60,font(10,400,1),15,DIM);eat(k.n);return;}
       const p=S[k.id],op=P.openOn(p,d.date),n=d.ids.indexOf(k.id)+1;y+=5;line(y,HAIR);y+=21;put(P.hm(k.s),M,y,font(12.5,700));put(p.n,X,y,font(15.5,900));put(P.kan(n),RT,y,font(14,900),RED,'right');
       y+=3;para(`${p.jp}，${P.hm(k.s)}–${P.hm(k.e)}，${op.open?`開放 ${P.hm(op.o)}–${op.c>=1440?'24:00':P.hm(op.c)}`:op.why}${k.eat?`，${k.eat}在這裡吃`:''}`,X,XW,font(10.5,400,1),16,DIM);
-      para(p.tip,X,XW,font(11,500,1),17);{const g=GD.of(k.id);if(g){lead('看什麼',g.see,X,XW);lead('小知識',g.know,X,XW);}lead('好吃的',taste[k.id],X,XW);}if(k.eat)eat(k.eat);if(wn[k.id])para('注意：'+wn[k.id],X,XW,font(10.5,700,1),16,'#a3220d');y+=6;line(y,HAIR);y+=3;
+      memo(NT.of(t,k.id),X,XW);para(p.tip,X,XW,font(11,500,1),17);{const g=GD.of(k.id);if(g){lead('看什麼',g.see,X,XW);lead('小知識',g.know,X,XW);}lead('好吃的',taste[k.id],X,XW);}if(k.eat)eat(k.eat);if(wn[k.id])para('注意：'+wn[k.id],X,XW,font(10.5,700,1),16,'#a3220d');y+=6;line(y,HAIR);y+=3;
     }));
     if(F['晚餐']&&!SH.slots(s.items).some(x=>x[0]==='晚餐'))keep(()=>{y+=19;put('晚上',M,y-5,font(10.5,600),DIM);const m=SH.night(t,i,s);put(m?`晚餐，從飯店${P.BY[m.by]}約 ${m.min} 分`:'晚餐，在飯店附近',X,y-5,font(10.5,500,1));eat('晚餐');});
     if(F.rest.length)keep(()=>{y+=6;para('還想吃：'+F.rest.map(x=>x.n).join('、'),X,XW,font(11,500,1),17);});
@@ -105,9 +108,9 @@ const file=t=>`旅日帖_${P.name(P.norm(t.req))}_${t.req.start}.pdf`;
 /* ---------- 真的畫出來 ---------- */
 async function build(t){
   const cv=document.createElement('canvas');cv.width=W*SCALE;cv.height=H*SCALE;const c=cv.getContext('2d',{alpha:false}),use={},jpgs=[];c.setTransform(SCALE,0,0,SCALE,0,0);
-  layout(t,c,{chars:(f,s)=>{f=f.replace(/[\d.]+px/,'16px');const k=use[f]||(use[f]=new Set());for(const x of s)k.add(x);}}); // 先排一次，知道要載哪些字
+  const img=await NT.draws(t);layout(t,c,{img,chars:(f,s)=>{f=f.replace(/[\d.]+px/,'16px');const k=use[f]||(use[f]=new Set());for(const x of s)k.add(x);}}); // 先排一次，知道要載哪些字
   if(document.fonts)await Promise.race([Promise.all(Object.entries(use).map(([f,s])=>document.fonts.load(f,[...s].join('')).catch(()=>{}))),new Promise(r=>setTimeout(r,9000))]);
-  const R1=layout(t,c,{endPage(){const u=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),b=new Uint8Array(u.length);for(let i=0;i<u.length;i++)b[i]=u.charCodeAt(i);jpgs.push(b);}});
+  const R1=layout(t,c,{img,endPage(){const u=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),b=new Uint8Array(u.length);for(let i=0;i<u.length;i++)b[i]=u.charCodeAt(i);jpgs.push(b);}});
   cv.width=cv.height=1;return{name:file(t),pages:jpgs.map(b=>new Blob([b],{type:'image/jpeg'})),pdf:new Blob([pdf(jpgs,R1.links,{w:Math.floor(W*SCALE),h:H*SCALE},`${P.title(P.norm(t.req))} 旅遊報告`)],{type:'application/pdf'})};
 }
 return{wrap,layout,pdf,file,build};

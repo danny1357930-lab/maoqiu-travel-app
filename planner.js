@@ -295,7 +295,7 @@ const kDate=d=>`${kan(+d.slice(5,7))}月${kan(+d.slice(8))}日`,kDays=r=>r.days=
 function toText(p,q,sims){ // sims：已經算進餐廳車程的時間表
   const r=norm(q||p.req),go=route(r),L=[`【${title(r)}】${dLabel(r.start)}出發，${go.length?`住宿：${go.join('、')}`:`住${hotel(r).n}附近`}`];
   for(const d of p.days){L.push('',`第 ${d.i+1} 天 ${dLabel(d.date)}`);const s=sims?sims[d.i]:simulate(d.ids,d,r);if(!d.ids.length)L.push('・'+(d.to-d.from<90||s.move?'交通日':'自由活動'));
-    for(const i of s.items){if(i.k==='stop')L.push(`・${hm(i.s)}–${hm(i.e)} ${D.SPOTS[i.id].n}（${D.SPOTS[i.id].jp}）`);else if(i.k==='meal'||i.k==='rest')L.push(`・${hm(i.s)} ${i.n}${s.F&&s.F[i.n]?`：${s.F[i.n].n}`:''}`);else if(i.k==='move'&&i.min!==0)L.push(`　${BY[i.by]}約 ${i.e-i.s} 分${i.to==='hotel'&&d.b?`，${goal(d)}`:''}`);}}
+    for(const i of s.items){if(i.k==='stop')L.push(`・${hm(i.s)}–${hm(i.e)} ${D.SPOTS[i.id].n}（${D.SPOTS[i.id].jp}）`,...(p.notes&&p.notes[i.id]&&p.notes[i.id].t?['　筆記：'+p.notes[i.id].t.replace(/\n/g,'\n　　　　')]:[]));else if(i.k==='meal'||i.k==='rest')L.push(`・${hm(i.s)} ${i.n}${s.F&&s.F[i.n]?`：${s.F[i.n].n}`:''}`);else if(i.k==='move'&&i.min!==0)L.push(`　${BY[i.by]}約 ${i.e-i.s} 分${i.to==='hotel'&&d.b?`，${goal(d)}`:''}`);}}
   L.push('','移動時間是用直線距離估算，營業時間出發前請再確認。');return L.join('\n');
 }
 return{passing,home,MAX,CHAIN,modeOf,multi,regs,geo,airOf,name,mark,advice,adviceText,stays,ends,goal,route,norm,openOn,travel,simulate,cleanTm,retime,stayOf,plan,remove,shift,add,alts,reorder,toText,kan,kDate,kDays,title,hotel,hm,dLabel,addDays,wday,kmOf,dayWin,BY,WD};

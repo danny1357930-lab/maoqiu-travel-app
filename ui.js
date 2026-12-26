@@ -6,9 +6,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const I={up:'<path d="m5 15 7-7 7 7"/>',down:'<path d="m5 9 7 7 7-7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'},svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 /* ---------- 存檔（只存在這台裝置） ---------- */
 let D={form:{baby:false,tags:['kid','food']},flight:{},air:'tpe',budget:0,want:[],fold:false,talk:{},cur:null,saved:[]};
-const okTrip=t=>{try{if(!t||!Array.isArray(t.days))return null;const r=P.norm(t.req),days=Array.from({length:r.days},(_,i)=>Object.assign({i,date:P.addDays(r.start,i),ids:[...new Set((t.days[i]&&t.days[i].ids)||[])].filter(x=>SPOTS[x]&&P.regs(r).includes(SPOTS[x].region))},P.dayWin(r,i)));days.forEach((d,i)=>{const m=P.cleanTm(t.days[i]&&t.days[i].tm,d.ids);if(m)d.tm=m;});return{id:t.id||Date.now(),req:r,days,book:Hotels.clean(t.book),places:Places.clean(t.places),skipped:(t.skipped||[]).filter(s=>SPOTS[s.id])};}catch(e){return null;}};
+const okTrip=t=>{try{if(!t||!Array.isArray(t.days))return null;const r=P.norm(t.req),days=Array.from({length:r.days},(_,i)=>Object.assign({i,date:P.addDays(r.start,i),ids:[...new Set((t.days[i]&&t.days[i].ids)||[])].filter(x=>SPOTS[x]&&P.regs(r).includes(SPOTS[x].region))},P.dayWin(r,i)));days.forEach((d,i)=>{const m=P.cleanTm(t.days[i]&&t.days[i].tm,d.ids);if(m)d.tm=m;});return{id:t.id||Date.now(),req:r,days,book:Hotels.clean(t.book),places:Places.clean(t.places),notes:Notes.clean(t.notes,k=>Object.prototype.hasOwnProperty.call(SPOTS,k)),skipped:(t.skipped||[]).filter(s=>SPOTS[s.id])};}catch(e){return null;}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')D={form:s.form||D.form,flight:Hotels.clean(s.flight),air:Flights.from(s.air),budget:Hotels.BUDGET[s.budget]?+s.budget:0,want:Near.want(s.want),fold:!!s.fold,talk:Talk.load(s.talk),cur:okTrip(s.cur),saved:(s.saved||[]).map(okTrip).filter(Boolean)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));return true;}catch(e){return false;}};
+Notes.sweep([D.cur,...D.saved]);
 let drawn='',F=P.norm(D.form),page='',day=-1,at=-1,gl=false;
 {const n=new Date(),t=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;if(F.start<t)F.start=P.addDays(t,30);}
 let tt=0;const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),m.length>24?5000:2200);};
@@ -16,7 +17,7 @@ const wide=()=>getComputedStyle($('stage')).display!=='none';
 /* ---------- 對話框 ---------- */
 let back=null;const open=h=>{back=document.activeElement;$('box').innerHTML=h;$('box').scrollTop=0;$('dlg').classList.add('on');const f=$('box').querySelector('button,a,input,select');f&&f.focus({preventScroll:true});};
 const shut=()=>{$('box').onclick=$('box').oninput=null;$('dlg').classList.remove('on');back&&back.isConnected&&back.focus({preventScroll:true});};
-$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')||e.target.closest('[data-shut]'))shut();});addEventListener('keydown',e=>{if(e.key==='Escape')shut();});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')||e.target.closest('[data-shut]'))shut();});addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('big').hidden)return $('big').click();shut();});
 /* 選項清單：one 選了就關，many 可以選好幾個 */
 const opts=(L,on)=>`<div class="pick">${L.map(([k,n,s])=>`<button data-k="${k}" aria-pressed="${on(k)}"><b>${n}</b>${s?`<small>${s}</small>`:''}<em>${on(k)?'已選':''}</em></button>`).join('')}</div>`;
 const one=(t,L,cur,f)=>{open(`<h2>${t}</h2>${opts(L,k=>String(k)===String(cur))}`);$('box').querySelector('.pick').onclick=e=>{const b=e.target.closest('button');if(b){f(b.dataset.k);shut();}};};
@@ -78,7 +79,7 @@ function choose(kind){
     if(k){const skip=flip(F.skip,k);setF({skip,must:F.must.filter(x=>!skip.includes(P.home(SPOTS[x])))});}else{const o={[kind]:flip(F[kind],i),[other]:F[other].filter(x=>x!==i)};if(!no&&o.must.includes(i))o.skip=F.skip.filter(z=>z!==P.home(SPOTS[i]));setF(o);}
     draw();$('box').scrollTop=y;};draw();
 }
-$('plan').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='go'){const o=D.cur&&D.cur.req.from===F.from&&D.cur.req.start===F.start?D.cur:{};D.cur=Object.assign(P.plan(F),{id:Date.now(),book:Hotels.clean(Object.assign({},o.book,{out:D.flight.out,back:D.flight.back})),places:Places.clean(o.places)});day=-1;save();return go('trip');}if(b.dataset.k!=null)return SET[b.dataset.w](b.dataset.k);ASK[b.dataset.w]();back=null;};
+$('plan').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='go'){const o=D.cur&&D.cur.req.from===F.from&&D.cur.req.start===F.start?D.cur:{};D.cur=Object.assign(P.plan(F),{id:Date.now(),book:Hotels.clean(Object.assign({},o.book,{out:D.flight.out,back:D.flight.back})),places:Places.clean(o.places),notes:o.notes||{}});day=-1;save();return go('trip');}if(b.dataset.k!=null)return SET[b.dataset.w](b.dataset.k);ASK[b.dataset.w]();back=null;};
 /* 寬螢幕左邊：這個地區的代表景點 */
 function cover(){
   if(!wide())return;const L=[];for(const s of Object.values(SPOTS).filter(s=>P.regs(F).includes(s.region)).sort((a,b)=>b.score-a.score))if(L.length<9&&!L.some(x=>P.kmOf(x,s)<6))L.push(s);
@@ -207,17 +208,34 @@ function trip(keep){
   /* 一餐：選好了就寫店名，還沒選就放「選店家」 */
   const meal=(m,ref,own)=>{const x=F[m];return`<div class="me">${x?`<a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.n)}${Shops.star(x)?` ${Shops.star(x)}`:''}</a>`:''}<button class="u" data-m="${m}" data-ref="${ref}">${x?'換一間':'選店家'}</button>${own?adj(m):''}</div>`;};
   const tm=d.tm||{},adj=(k,w='調時間')=>`<button class="u" data-tk="${k}">${w}</button>`,mine=k=>tm[k]?'，已調整':'';
+  const memo=id=>{const x=Notes.of(t,id);return`${x&&x.t?`<button class="nt" data-nt="${id}" aria-label="改筆記">${esc(x.t)}</button>`:''}${x&&x.p.length?`<div class="ph">${x.p.map(pic).join('')}</div>`:''}<div class="me"><button class="u" data-nt="${id}">${x?'改筆記、照片':'寫筆記、加照片'}</button></div>`;};
   const row=i=>{
     if(i.k==='move')return`<li class="mv"><time>${P.hm(i.s)}</time><div>${P.BY[i.by]}約 ${i.e-i.s} 分${i.km>=1?`，${i.km<10?i.km.toFixed(1):Math.round(i.km)} 公里`:''}${i.to==='hotel'?'，'+P.goal(d):''}<a href="${mapLink(nm(i.from),nm(i.to),i.by)}" target="_blank" rel="noopener">看路線</a>${i===s.items[0]&&d.ids.length?adj('go','改出發時間'):''}</div></li>`;
     if(i.k!=='stop'){const j=s.items.indexOf(i),o=['午餐','晚餐','點心'].includes(i.n)?s.items.slice(0,j).reverse().concat(s.items.slice(j)).find(x=>x.k==='stop'):null;return`<li class="bk"><time>${P.hm(i.s)}</time><div>${i.n}，${i.e-i.s} 分${mine(i.k==='rest'?'休息':i.n)}${i.late?`<p>想 ${P.hm(i.late)} 吃，前面還沒結束</p>`:''}${i.det>=30?`<p>這間要多繞約 ${i.det} 分</p>`:''}${o?`${i.shop?'':`<p>附近可以吃${Eats.near(o.id,d.date,'m').map(x=>x.n).join('、')}</p>`}${meal(i.n,o.id,1)}`:i.k==='rest'?`<div class="me">${adj('休息')}</div>`:''}</div></li>`;}
     const p=SPOTS[i.id],o=P.openOn(p,d.date);n++;
     return`<li><time>${P.hm(i.s)}</time><div class="sp${at===n?' on':''}" id="s${n}"><button class="in" data-f="${n}"><h3>${p.n}</h3><span class="no">${P.kan(n)}</span><p>${P.hm(i.s)}–${P.hm(i.e)}，${o.open?`開放 ${hours(o)}`:o.why}${i.eat?`，${i.eat}在這裡吃`:''}${mine(i.id)}</p>${wn[i.id]?`<p class="w2">${wn[i.id]}</p>`:''}</button>${i.eat?meal(i.eat,i.id):''}
-    <div class="op"><button class="u" data-d="${i.id}">詳細</button>${adj(i.id)}<button class="ic" data-u="${i.id}" aria-label="往前移"${n===1?' disabled':''}>${svg('up')}</button><button class="ic" data-w="${i.id}" aria-label="往後移"${n===d.ids.length?' disabled':''}>${svg('down')}</button><button class="ic" data-x="${i.id}" aria-label="拿掉${p.n}">${svg('x')}</button></div></div></li>`;};
+    <div class="op"><button class="u" data-d="${i.id}">詳細</button>${adj(i.id)}<button class="ic" data-u="${i.id}" aria-label="往前移"${n===1?' disabled':''}>${svg('up')}</button><button class="ic" data-w="${i.id}" aria-label="往後移"${n===d.ids.length?' disabled':''}>${svg('down')}</button><button class="ic" data-x="${i.id}" aria-label="拿掉${p.n}">${svg('x')}</button></div>${memo(i.id)}</div></li>`;};
   el.innerHTML=`${head(t,sims)}<div class="dh"><h2>${P.kDate(d.date)}，星期${P.WD[P.wday(d.date)]}</h2><span>${d.ids.length} 個景點</span></div>${wn.hotel?`<p class="warn">${wn.hotel}</p>`:''}
   ${s.items.length?`<ol id="tl">${s.items.map(row).join('')}${day<t.days.length-1&&!Shops.slots(s.items).some(x=>x[0]==='晚餐')?`<li class="bk"><time>晚上</time><div>晚餐，${(m=>m?`從飯店${P.BY[m.by]}約 ${m.min} 分`:'在飯店附近')(Shops.night(t,day,s))}${meal('晚餐',Shops.byHotel(t,day))}</div></li>`:''}</ol>${Shops.miss(t,day,s).map(m=>`<p class="warn">${m}選了${esc(F[m].n)}，但這天的時間排不進去。</p><div class="me"><button class="u" data-un="${m}">${m==='點心'?'點心':'這餐'}先不排</button></div>`).join('')}${F.rest.length?`<p class="dish">還想吃：${F.rest.map(x=>`<a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.n)}</a>`).join('、')}</p>`:''}`:`<div class="empty"><b>${none(d,s)}</b><p>${d.to-d.from<90?(day===0?'到的時間晚，先進飯店休息。':'一早就要去機場，不排景點。'):'這天留白，可以自己加景點。'}</p></div>`}
   <div class="act"><button class="u" data-a="add">加景點</button>${d.ids.length&&!F['點心']?`<button class="u" data-m="點心" data-ref="${(s.items.filter(x=>x.k==='stop'&&x.s<=960).pop()||{id:d.ids[0]}).id}">加點心</button>`:''}${d.ids.length>1?'<button class="u" data-a="sort">排成最順的路線</button>':''}${d.tm?'<button class="u" data-a="auto">時間全部恢復自動</button>':''}${tail(t)}</div><p class="note">移動時間用直線距離估算，選好的店也算在內，實際班次請按「看路線」。</p>`;
-  el.scrollTop=sc;const tb=el.querySelector('#dtabs [aria-pressed=true]');if(tb)$('dtabs').scrollLeft=tb.offsetLeft-120;
+  thumbs(el);el.scrollTop=sc;const tb=el.querySelector('#dtabs [aria-pressed=true]');if(tb)$('dtabs').scrollLeft=tb.offsetLeft-120;
   if(!keep||keep==='map'){at=-1;const T=Shops.trail(t,day,s),node=x=>({id:x.id,no:x.no,eat:x.eat,lat:x.lat,lon:x.lon,n:x.n,short:x.eat?(x.n.length>9?x.n.slice(0,8)+'…':x.n):x.n.split(/與|（| 展/)[0],type:x.eat?'food':SPOTS[x.id].type,w:x.eat?.62:1});Sandbox.show({region:(G=>G.length>1?'jp':G[0])([...new Set([...(d.a?[d.a.rg,d.b.rg]:[r.region]),...d.ids.map(i=>SPOTS[i].region)])]),date:d.date,hotel:d.a?place(d.a):{lat:h.lat,lon:h.lon,n:h.n},end:d.b&&d.a.s!==d.b.s?place(d.b):null,stops:T.stops.map(node),extra:T.rest.map(node),legs:T.legs,pick:i=>{const x=[...T.stops,...T.rest].find(k=>k.id===i);x.eat?eatCard(x,day):mark(x.no);}});playBtn();$('bplay').hidden=!gl||!s.items.length;}
+}
+/* ---------- 筆記和照片 ---------- */
+const pic=i=>`<button class="pg" data-pv="${i}" aria-label="放大照片"></button>`;
+const thumbs=el=>{for(const b of el.querySelectorAll('[data-pv]:empty'))Notes.get(b.dataset.pv).then(v=>{if(v)b.innerHTML=`<img src="${v.s}" alt="我加的照片">`;else{b.disabled=true;b.textContent='照片不在這台裝置';}});};
+const zoom=i=>Notes.get(i).then(v=>{if(v){$('big').innerHTML=`<img src="${v.b}" alt="我加的照片">`;$('big').hidden=false;$('big').focus();}});
+$('big').onclick=()=>{$('big').hidden=true;$('big').innerHTML='';};
+function note(id){
+  const t=D.cur,x=Notes.of(t,id)||{t:'',p:[]};let L=[...x.p];
+  open(`<h2>${SPOTS[id].n}</h2><label class="f">在這裡要做什麼<textarea id="nx" maxlength="${Notes.MAX}" placeholder="例如：先抽籤，再跟雷門合照，買人形燒回家">${esc(x.t)}</textarea></label><div class="ph" id="np"></div><button class="u" id="na">加照片</button><input type="file" id="nf" accept="image/*" multiple hidden><p class="note" id="nn" aria-live="polite"></p><button class="big" id="ns">存好</button><button class="big c" data-shut>取消</button>`);
+  const draw=()=>{$('np').innerHTML=L.map(i=>`<div>${pic(i)}<button class="px" data-rm="${i}" aria-label="拿掉照片">${svg('x')}</button></div>`).join('');thumbs($('np'));$('na').hidden=L.length>=Notes.PICS;$('nn').textContent=`最多 ${Notes.PICS} 張。筆記和照片只存在這台裝置，會印在旅遊報告裡。`;};
+  $('na').onclick=()=>$('nf').click();
+  $('nf').onchange=async e=>{const F=[...e.target.files],n=$('nn'),room=Notes.PICS-L.length;e.target.value='';let bad=0,full=0;n.textContent='正在加照片…';$('ns').disabled=true;for(const f of F.slice(0,room))try{L.push(await Notes.add(f));}catch(err){/讀不到/.test(err&&err.message)?bad++:full++;}
+    if(!n.isConnected)return;$('ns').disabled=false;draw();const W=[];if(F.length>room)W.push(`只放得下 ${Notes.PICS} 張，多的沒有加`);if(bad)W.push(`有 ${bad} 張讀不到`);if(full)W.push(`有 ${full} 張存不進去，這個瀏覽器可能不能存照片，或空間不夠`);if(W.length)n.textContent=W.join('。')+'。';};
+  $('box').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pv)return zoom(b.dataset.pv);if(b.dataset.rm){L=L.filter(i=>i!==b.dataset.rm);return draw();}
+    if(b.id==='ns'){const q={t:$('nx').value,p:L},ok=both(D.cur,z=>Notes.put(z,id,q));shut();trip('note');toast(ok?'筆記存好了':'這個瀏覽器不能存檔，關掉就會消失');}};
+  draw();
 }
 /* ---------- 自己調時間 ---------- */
 const long=m=>m<60?`${m} 分`:`${Math.floor(m/60)} 小時${m%60?` ${m%60} 分`:''}`;
@@ -257,7 +275,7 @@ $('trip').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.
   if(g.a==='plan')return go('plan');if(g.hi!=null){const n=+g.hi===Overview.sel()||!t.days[+g.hi].ids.length&&!t.days[+g.hi].b?-1:+g.hi;Overview.home(n);return hi(n);}
   if(g.day!=null){day=+g.day;return trip();}
   if(g.f){Sandbox.play(false);playBtn();Sandbox.focus(+g.f);return lit(+g.f);}
-  if(g.tk)return clock(g.tk);if(g.a==='auto'){change(P.retime(t,day));return toast('這天的時間恢復自動安排');}if(g.d)return detail(g.d,t.days[day].date);if(g.u)return change(P.shift(t,day,g.u,-1));if(g.w)return change(P.shift(t,day,g.w,1));if(g.x){change(P.remove(t,day,g.x));return toast(`拿掉了${SPOTS[g.x].n}`);}
+  if(g.nt)return note(g.nt);if(g.pv)return zoom(g.pv);if(g.tk)return clock(g.tk);if(g.a==='auto'){change(P.retime(t,day));return toast('這天的時間恢復自動安排');}if(g.d)return detail(g.d,t.days[day].date);if(g.u)return change(P.shift(t,day,g.u,-1));if(g.w)return change(P.shift(t,day,g.w,1));if(g.x){change(P.remove(t,day,g.x));return toast(`拿掉了${SPOTS[g.x].n}`);}
   if(g.a==='sort'){change(P.reorder(t,day,null,Object.assign({},Shops.sim(t,day).food,{'點心':null})));return toast('已排成最順的路線');}if(g.a==='add')return addSpot();
   if(g.a==='save'){const i=D.saved.findIndex(x=>x.id===t.id),c=JSON.parse(JSON.stringify(t));if(i<0)D.saved.unshift(c);else D.saved[i]=c;toast(save()?'已收藏，可以輸出報告和 Google 地圖了':'這個瀏覽器不能存檔，請改用複製');return trip('stay');}
   if(g.a==='report')return report(t);if(g.a==='gmap')return gmap(t);if(g.a==='book')return book();
