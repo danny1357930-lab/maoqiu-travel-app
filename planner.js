@@ -62,13 +62,13 @@ const name=r=>multi(r)?`${C[r.from].n}到${C[r.to].n}`:C[r.from].n,mark=r=>multi
 function judge(r){
   const why=[],R=D.REGIONS[r.region],hr=m=>`${Math.round(m/30)/2} 小時`;
   if(!multi(r)){
-    if(r.days===1)why.push('一天來回，扣掉機場往返沒剩多少時間');if(r.days>R.max)why.push(`${C[r.from].n}附近的景點不夠排滿 ${r.days} 天，後面會比較空`);
+    if(r.days===1)why.push('一天來回，扣掉機場往返沒剩多少時間');if(r.days>Math.min(R.max,C[r.from].cap||99))why.push(`${C[r.from].n}附近的景點不夠排滿 ${r.days} 天，後面會比較空`);
   }else{
     const L=stays(r),E=Array.from({length:r.days},(_,i)=>{const e=ends(r,i,L),t=travel(e.a,e.b,r);return Object.assign(e,{i,min:t.min,by:t.by});}),far=E.reduce((a,b)=>b.min>a.min?b:a),sum=E.reduce((n,e)=>n+e.min,0);
     if(r.days<3)why.push(`${r.days===1?'一天':'兩天'}要從${C[r.from].n}玩到${C[r.to].n}太趕`);
     if(far.min>=240)why.push(`第${kan(far.i+1)}天從${far.a.n}到${far.b.n}約 ${hr(far.min)}，那天幾乎都在移動${far.by==='car'&&far.min>=300?'，改搭車會輕鬆很多':''}`);
     if(sum/(r.days*480)>.34)why.push(`光是換城市就要約 ${hr(sum)}，玩的時間不多`);
-    if(r.days>L.reduce((n,s)=>n+Math.min(5,Math.max(2,C[s.s].w/3)),0)+1)why.push('沿路的景點不夠排滿這麼多天，後面會比較空');
+    if(r.days>L.reduce((n,s)=>n+Math.min(5,C[s.s].cap||5,Math.max(2,C[s.s].w/3)),0)+1)why.push('沿路的景點不夠排滿這麼多天，後面會比較空');
   }
   return why;
 }
@@ -154,9 +154,11 @@ function simulate(ids,day,r,food={}){
   if(day.i===0&&t<day.from)warn.push({id:'hotel',m:`${hm(t)} 出發可能太早，照班機時間約 ${hm(day.from)} 才走得了`});
   let lunch=A('午餐')==null&&t>=810,dinner=A('晚餐')==null&&t>=1170,rest=!r.baby||own('休息').min===0||t>=780;const nap=own('休息').min||30,FREE='自由時間';const push=(k,min,o)=>{items.push(Object.assign({k,s:t,e:t+min},o));t+=min;};
   const early=()=>{if(items.length&&items[0].s<330)warn.push({id:'hotel',m:`回程班機太早，${hm(items[0].s)} 就要出發`});};
+  /* 長途車跨過中午：搭車就在車上吃，自駕在休息站多停 40 分 */
+  const trek=m=>{if(lunch||A('午餐')!=null||food['午餐']||t>=840||t+m.min<800||m.min<90)return{};lunch=true;return{eat:'午餐',stop:m.by==='car'?40:0};};
   if(!ids.length){ // 沒排景點：換城市還是要開到下一個地方
     if(!day.b||day.a.k&&day.a.k===day.b.k)return{items,warn,ok:true,end:t,km:0,move:0};
-    const m=travel(at,h,r);if(!day.b.k&&day.a.k)t=Math.max(0,Math.min(t,day.to-m.min));push('move',m.min,{by:m.by,km:m.km,from:'start',to:'hotel'});early();return{items,warn,ok:!warn.length,end:t,km:m.km,move:m.min};
+    const m=travel(at,h,r);if(!day.b.k&&day.a.k)t=Math.max(0,Math.min(t,day.to-m.min));const q=trek(m);push('move',m.min+(q.stop||0),Object.assign({by:m.by,km:m.km,from:'start',to:'hotel'},q));early();return{items,warn,ok:!warn.length,end:t,km:m.km,move:m.min};
   }
   const eat=(m,next)=>{ // det：為了這間店多花的車程
     const p=food[m],len=own(m).min||(m==='點心'?30:60),due=A(m),hold=()=>{if(due!=null&&t<due)push('wait',due-t,{n:FREE});},late=()=>due!=null&&t>due?{late:due}:{};if(!p){hold();return push('meal',len,Object.assign({n:m},late()));}
@@ -167,15 +169,16 @@ function simulate(ids,day,r,food={}){
     if(!lunch&&A('午餐')==null&&t>=(stay>85?645:675)){eat('午餐',next);lunch=true;}
     if(!dinner&&A('晚餐')==null&&t>=1050){eat('晚餐',next);dinner=true;}
   };
-  const move=to=>{const m=travel(at,to,r);push('move',m.min,{by:m.by,km:m.km,from:at.id||'start',to:to.id||'hotel'});};
+  const move=to=>{const m=travel(at,to,r),q=trek(m);push('move',m.min+(q.stop||0),Object.assign({by:m.by,km:m.km,from:at.id||'start',to:to.id||'hotel'},q));};
   for(const id of ids){
     const s=D.SPOTS[id],w=openOn(s,day.date),mine=own(id).min,fix=A(id),st=mine||Math.min(stayOf(s,r),w.c-w.o),allday=s.stay>=300;
-    let mv=travel(at,s,r);const eta=()=>Math.max(t+mv.min,fix??0),room=n=>fix==null||t+n+mv.min<=fix; // room：先做別的事還趕得上指定的時間嗎
+    let mv=travel(at,s,r);if(id===ids[0]&&day.i!==0&&A('go')==null&&fix==null&&w.open&&w.o>t+mv.min)t=Math.max(t,Math.min(660,w.o-mv.min)); // 還沒開就晚點出發
+    const due=fix??(w.open&&w.o-t-mv.min>60?w.o:null),eta=()=>Math.max(t+mv.min,due??0),room=n=>fix==null||t+n+mv.min<=fix; // room：先做別的事還趕得上指定的時間嗎
     if(!allday)for(const m of['午餐','晚餐'])if(A(m)!=null&&!(m==='午餐'?lunch:dinner)&&eta()+st>A(m)+10){eat(m,s);if(m==='午餐')lunch=true;else dinner=true;mv=travel(at,s,r);} // 指定了幾點吃
-    if(fix!=null)for(const[m,a,b,c]of[['午餐',675,690,780],['晚餐',1050,1080,1110]])if(!(m==='午餐'?lunch:dinner)&&A(m)==null&&t<a&&fix>=c&&fix-mv.min-b>=60){push('wait',b-t,{n:FREE});eat(m,s);if(m==='午餐')lunch=true;else dinner=true;mv=travel(at,s,r);} // 空檔剛好跨過吃飯時間
+    if(due!=null)for(const[m,a,b,c]of[['午餐',675,690,780],['晚餐',1050,1080,1110]])if(!(m==='午餐'?lunch:dinner)&&A(m)==null&&t<a&&due>=c&&due-mv.min-b>=60){push('wait',b-t,{n:FREE});eat(m,s);if(m==='午餐')lunch=true;else dinner=true;mv=travel(at,s,r);} // 空檔剛好跨過吃飯時間
     if(!allday&&room(60)&&eta()+st>780&&!(/market|food/.test(s.type)&&s.tags.includes('food')&&t+mv.min<=790&&!(food['午餐']&&!lunch))){meal(st,s);mv=travel(at,s,r);}
     if(!rest&&t>=(day.b&&mv.min>=60?780:840)&&t<1020&&room(nap)){push('rest',nap,{n:'寶寶休息、換尿布'});rest=true;}
-    if(fix!=null&&fix>t+mv.min)push('wait',fix-t-mv.min,{n:FREE});move(s);
+    if(due!=null&&due>t+mv.min)push('wait',due-t-mv.min,{n:FREE});move(s);
     if(fix!=null&&t>fix)warn.push({id,m:`想 ${hm(fix)} 到，但前面來不及，最快 ${hm(t)}`});
     if(fix==null&&A('午餐')==null&&!allday&&w.open&&!lunch&&t>=690&&t+st>800&&t+60+st<=w.c&&!s.tags.includes('food')&&s.stay<150){const p=food['午餐'],d=p&&kmOf(s,p)>=.12?travel(s,p,r).min*2:0;if(t+60+d+st<=w.c){at=s;meal(st,s);if(at!==s&&kmOf(at,s)>=.12)move(s);}} // 移動完剛好中午：先吃再逛
     if(w.open&&t<w.o){const gap=w.o-t;push('wait',gap,{n:'等開門，附近走走'});}
@@ -183,7 +186,7 @@ function simulate(ids,day,r,food={}){
     if(mine&&w.open&&t+mine>w.c&&t+Math.min(st,60)<=w.c)warn.push({id,m:`${hm(w.c)} 關門，停留會超過`});
     const use=mine?mine:w.open?Math.max(Math.min(st,w.c-t),Math.min(st,30)):st;if(w.open&&use<st*.7&&!warn.some(x=>x.id===id))warn.push({id,m:'停留時間不夠'});
     push('stop',use,{id});at=s;
-    if(!allday&&!lunch&&s.stay>=150&&t-use<=750&&t>=750&&!food['午餐']&&A('午餐')==null){lunch=true;items[items.length-1].eat='午餐';} // 停留久的大型園區，在裡面吃
+    if(!allday&&!lunch&&(s.stay>=150||use>=90&&s.tags.includes('food'))&&t-use<=800&&t>=750&&!food['午餐']&&A('午餐')==null){lunch=true;items[items.length-1].eat='午餐';} // 停留久的大型園區，在裡面吃
     if(allday){lunch=rest=true;dinner=!food['晚餐'];}
     else if(s.tags.includes('food')&&/market|food/.test(s.type)){const it=items[items.length-1];if(!lunch&&t>=690){if(!food['午餐']&&A('午餐')==null){lunch=true;it.eat='午餐';}}else if(!dinner&&t>=1080&&!food['晚餐']&&A('晚餐')==null){dinner=true;it.eat='晚餐';}}
     if(food['點心']&&food['點心'].after===id){const n=ids[ids.indexOf(id)+1];eat('點心',n?D.SPOTS[n]:h);}
@@ -191,11 +194,12 @@ function simulate(ids,day,r,food={}){
   for(const m of['午餐','晚餐'])if(A(m)!=null&&!(m==='午餐'?lunch:dinner)){eat(m,h);if(m==='午餐')lunch=true;else dinner=true;}
   const home=travel(at,h,r).min;if(!lunch&&t>=(food['午餐']?540:690)&&t<930&&(food['午餐']||t+home>=780)&&t+60+home<=day.to+DAWDLE){eat('午餐',h);lunch=true;}
   if(!rest&&t>=(day.b&&home>=60?780:870)&&t<1050){push('rest',nap,{n:'寶寶休息、換尿布'});rest=true;}
-  const dn=food['晚餐'];if(!dinner&&(t+travel(at,h,r).min>=1080||dn&&t+travel(at,dn,r).min>=1020)){eat('晚餐',h);dinner=true;}
-  const back=travel(at,h,r);push('move',back.min,{by:back.by,km:back.km,from:at.id,to:'hotel'});
+  const dn=food['晚餐'];if(!dinner&&(t>=990&&t+travel(at,h,r).min>=1080||dn&&t+travel(at,dn,r).min>=1020)){eat('晚餐',h);dinner=true;}
+  if(!lunch&&A('午餐')==null&&!food['午餐']){const k=items.find(k=>k.k==='stop'&&k.e-k.s>=80&&Math.min(k.e,850)-Math.max(k.s,690)>=60);if(k){k.eat='午餐';lunch=true;}} // 來不及另外吃，就在中午待的那個地方吃
+  const back=travel(at,h,r),bt=trek(back);push('move',back.min+(bt.stop||0),Object.assign({by:back.by,km:back.km,from:at.id,to:'hotel'},bt));
   if(t>day.to+DAWDLE)warn.push({id:'hotel',m:day.b?`${goal(day)}約 ${hm(t)}，比預定晚`:`回到飯店約 ${hm(t)}，比預定晚`});
   const mv=items.filter(i=>i.k==='move');
-  return{items,warn,ok:!warn.length,end:t,km:mv.reduce((n,i)=>n+i.km,0),move:mv.reduce((n,i)=>n+i.e-i.s,0)};
+  return{items,warn,ok:!warn.length,end:t,km:mv.reduce((n,i)=>n+i.km,0),move:mv.reduce((n,i)=>n+i.e-i.s-(i.stop||0),0)};
 }
 const towns=new WeakMap(),town=r=>{let L=towns.get(r);if(!L)towns.set(r,L=multi(r)?stays(r).filter(s=>C[s.s].w<9):[]);return L;};
 /* ---------- 喜好分數 ---------- */
@@ -287,6 +291,8 @@ const reorder=(p,i,q,food)=>{ // 依最少移動時間重排（景點少，直�
   const go=(pre,left)=>{if(!left.length){const s=simulate(pre,d,r,food),c=s.warn.length*1e3+s.end;if(!best||c<best.c)best={c,ids:pre};return;}left.forEach((x,k)=>go([...pre,x],[...left.slice(0,k),...left.slice(k+1)]));};
   go([],d.ids);return edit(p,i,()=>best.ids);
 };
+/* 路上吃午餐怎麼說 */
+const road=i=>i.k==='move'&&i.eat?i.stop?`，中途休息吃${i.eat} ${i.stop} 分`:`，在車上吃${i.eat}`:'';
 const BY={walk:'走路',ship:'搭船',transit:'搭車',car:'開車',rail:'搭新幹線',fly:'搭飛機'};
 const title=r=>`${name(r)} ${r.days} 天${r.days>1?` ${r.days-1} 夜`:''}`;
 /* 句子用的中文數字 */
@@ -295,9 +301,9 @@ const kDate=d=>`${kan(+d.slice(5,7))}月${kan(+d.slice(8))}日`,kDays=r=>r.days=
 function toText(p,q,sims){ // sims：已經算進餐廳車程的時間表
   const r=norm(q||p.req),go=route(r),L=[`【${title(r)}】${dLabel(r.start)}出發，${go.length?`住宿：${go.join('、')}`:`住${hotel(r).n}附近`}`];
   for(const d of p.days){L.push('',`第 ${d.i+1} 天 ${dLabel(d.date)}`);const s=sims?sims[d.i]:simulate(d.ids,d,r);if(!d.ids.length)L.push('・'+(d.to-d.from<90||s.move?'交通日':'自由活動'));
-    for(const i of s.items){if(i.k==='stop')L.push(`・${hm(i.s)}–${hm(i.e)} ${D.SPOTS[i.id].n}（${D.SPOTS[i.id].jp}）`,...(p.notes&&p.notes[i.id]&&p.notes[i.id].t?['　筆記：'+p.notes[i.id].t.replace(/\n/g,'\n　　　　')]:[]));else if(i.k==='meal'||i.k==='rest')L.push(`・${hm(i.s)} ${i.n}${s.F&&s.F[i.n]?`：${s.F[i.n].n}`:''}`);else if(i.k==='move'&&i.min!==0)L.push(`　${BY[i.by]}約 ${i.e-i.s} 分${i.to==='hotel'&&d.b?`，${goal(d)}`:''}`);}}
+    for(const i of s.items){if(i.k==='stop')L.push(`・${hm(i.s)}–${hm(i.e)} ${D.SPOTS[i.id].n}（${D.SPOTS[i.id].jp}）`,...(p.notes&&p.notes[i.id]&&p.notes[i.id].t?['　筆記：'+p.notes[i.id].t.replace(/\n/g,'\n　　　　')]:[]));else if(i.k==='meal'||i.k==='rest')L.push(`・${hm(i.s)} ${i.n}${s.F&&s.F[i.n]?`：${s.F[i.n].n}`:''}`);else if(i.k==='move'&&i.min!==0)L.push(`　${BY[i.by]}約 ${i.e-i.s-(i.stop||0)} 分${road(i)}${i.to==='hotel'&&d.b?`，${goal(d)}`:''}`);}}
   L.push('','移動時間是用直線距離估算，營業時間出發前請再確認。');return L.join('\n');
 }
-return{passing,home,MAX,CHAIN,modeOf,multi,regs,geo,airOf,name,mark,advice,adviceText,stays,ends,goal,route,norm,openOn,travel,simulate,cleanTm,retime,stayOf,plan,remove,shift,add,alts,reorder,toText,kan,kDate,kDays,title,hotel,hm,dLabel,addDays,wday,kmOf,dayWin,BY,WD};
+return{passing,home,MAX,CHAIN,modeOf,multi,regs,geo,airOf,name,mark,advice,adviceText,stays,ends,goal,route,norm,openOn,travel,simulate,road,cleanTm,retime,stayOf,plan,remove,shift,add,alts,reorder,toText,kan,kDate,kDays,title,hotel,hm,dLabel,addDays,wday,kmOf,dayWin,BY,WD};
 })();
 if(typeof module!=='undefined')module.exports=Planner;

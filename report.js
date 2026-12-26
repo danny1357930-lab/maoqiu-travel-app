@@ -66,7 +66,7 @@ function layout(t,c,o={}){
     if(!d.ids.length&&!s.move)return keep(()=>{top();y+=22;put(d.to-d.from<90?(i?'一早就要去機場，不排景點。':'到的時間晚，先進飯店休息。'):'這天留白，可以自由活動。',M,y,font(12.5,600),DIM);});
     keep(top,170);if(wn.hotel)para(wn.hotel,M,RT-M,font(10.5,500,1),17,'#a3220d');
     s.items.forEach((k,j)=>keep(()=>{
-      if(k.k==='move'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);put(`${P.BY[k.by]}約 ${k.e-k.s} 分${k.km>=1?`，${k.km<10?k.km.toFixed(1):Math.round(k.km)} 公里`:''}${k.to==='hotel'?'，'+P.goal(d):''}`,X,y-5,font(10.5,400,1),DIM);return;}
+      if(k.k==='move'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);put(`${P.BY[k.by]}約 ${k.e-k.s-(k.stop||0)} 分${k.km>=1?`，${k.km<10?k.km.toFixed(1):Math.round(k.km)} 公里`:''}${P.road(k)}${k.to==='hotel'?'，'+P.goal(d):''}`,X,y-5,font(10.5,400,1),DIM);return;}
       if(k.k!=='stop'){y+=19;put(P.hm(k.s),M,y-5,font(10.5,600),DIM);const near=['午餐','晚餐','點心'].includes(k.n)?s.items.slice(0,j).reverse().concat(s.items.slice(j)).find(x=>x.k==='stop'):null;put(`${k.n}，${k.e-k.s} 分`,X,y-5,font(10.5,500,1));if(near&&!k.shop)para('附近可以吃'+EE.Eats.near(near.id,d.date,'m').map(x=>x.n).join('、'),X,XW-60,font(10,400,1),15,DIM);eat(k.n);return;}
       const p=S[k.id],op=P.openOn(p,d.date),n=d.ids.indexOf(k.id)+1;y+=5;line(y,HAIR);y+=21;put(P.hm(k.s),M,y,font(12.5,700));put(p.n,X,y,font(15.5,900));put(P.kan(n),RT,y,font(14,900),RED,'right');
       y+=3;para(`${p.jp}，${P.hm(k.s)}–${P.hm(k.e)}，${op.open?`開放 ${P.hm(op.o)}–${op.c>=1440?'24:00':P.hm(op.c)}`:op.why}${k.eat?`，${k.eat}在這裡吃`:''}`,X,XW,font(10.5,400,1),16,DIM);
